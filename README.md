@@ -24,7 +24,7 @@ A fast, reactive data grid for Flutter. It supports virtualized rendering, sorti
 
 ```yaml
 dependencies:
-  flutter_data_grid: ^0.1.0
+  flutter_data_grid: ^0.2.0
 ```
 
 ```dart
@@ -343,7 +343,7 @@ await controller.sort$.firstWhere((s) => s.hasSort);
 
 ## Migration guide
 
-### v0.1.0 → next: `groupByColumn` adds a nested level
+### v0.1.0 → v0.2.0: `groupByColumn` adds a nested level
 
 `groupByColumn(id)` used to replace the current grouping. It now adds the column as the innermost level. To keep the old behavior, call `groupByColumn(id, replace: true)` or `setGroupedColumns([id])`. Top-level group keys (`'$columnId:$value'`) haven't changed. Each nested level appends `'\u001F$columnId:$value'`.
 

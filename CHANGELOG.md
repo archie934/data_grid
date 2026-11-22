@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.0 - 2026-11-22
 
 * Added `AutoRowHeight` and `DataGrid.autoRowHeight` — rows measure their content and size themselves between `minHeight`/`maxHeight`, with offsets indexed by a swappable `RowHeightDelegate` (default `IndexedRowHeightDelegate`, Fenwick-tree-backed). Rows near the viewport are measured ahead in the background while scrolling is idle (`measureAheadExtent`).
 * Added multi-level (nested) row grouping. **Behavior change:** `GroupByColumnEvent` / `controller.groupByColumn` now appends the column as the innermost level instead of replacing the existing grouping; pass `replace: true` for the old behavior (see README Migration Guide).
@@ -9,6 +9,7 @@
 * Added headless usage support: `DataGridController` can drive a fully custom UI, or no UI, without the `DataGrid` widget. See the new README "Headless Usage" section.
 * Added controller methods for events that previously needed `addEvent`: `sortColumn` (`SortEvent`), `filterColumn`/`clearFilter` (`FilterEvent`/`ClearFilterEvent`), `selectRow`/`selectRowsRange`/`selectAllRows`/`clearSelection` (`SelectRowEvent`/`SelectRowsRangeEvent`/`SelectAllRowsEvent`/`ClearSelectionEvent`), `focusCell`/`shiftSelectCell`/`toggleCellInSelection`/`clearCellSelection`/`navigateCell`/`copyCells` (`FocusCellEvent`/`ShiftSelectCellEvent`/`ToggleCellInSelectionEvent`/`ClearCellSelectionEvent`/`NavigateCellEvent`/`CopyCellsEvent`), `resizeColumn`/`reorderColumn` (`ColumnResizeEvent`/`ColumnReorderEvent`)
 * `package:flutter_data_grid/data_grid.dart` now exports `SortDirection`, `FilterOperator` and `SelectionMode`; separate `models/enums/...` imports are no longer needed
+
 ## 0.1.0 - 2026-11-21
 
 * **Breaking**: migrated from the in-SDK `package:flutter/material.dart` (deprecated in Flutter 3.50) to the standalone [`material_ui`](https://pub.dev/packages/material_ui) package. Apps must build their `MaterialApp`/`Scaffold`/`Theme` from `material_ui` as well — the two libraries' types are distinct, so an old-library `MaterialApp` doesn't satisfy the grid's `Material`/`MaterialLocalizations` lookups. The public API is otherwise unchanged. See README's Migration Guide (v0.0.25 → v0.1.0).
