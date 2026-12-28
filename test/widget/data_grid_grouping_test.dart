@@ -95,60 +95,54 @@ void main() {
       ]);
     });
 
-    test(
-      'buckets by value preserving first-appearance order regardless of current sort',
-      () {
-        final result = computeDisplayRows<TestRow>(
-          displayOrder: displayOrder,
-          rowsById: rowsById,
-          columns: columns,
-          group: const GroupState(
-            groupedColumnIds: [1],
-            expandedGroups: {'1:Fruit': true, '1:Vegetable': true},
-          ),
-        );
+    test('buckets by value preserving first-appearance order regardless of current sort', () {
+      final result = computeDisplayRows<TestRow>(
+        displayOrder: displayOrder,
+        rowsById: rowsById,
+        columns: columns,
+        group: const GroupState(
+          groupedColumnIds: [1],
+          expandedGroups: {'1:Fruit': true, '1:Vegetable': true},
+        ),
+      );
 
-        // Fruit (rows 1,3) appears before Vegetable (rows 2,4), even though
-        // rows are interleaved in displayOrder.
-        expect(result.length, 6); // 2 headers + 4 data rows
-        final fruitHeader = result[0] as GridGroupHeaderRow<TestRow>;
-        expect(fruitHeader.displayLabel, 'Fruit');
-        expect(fruitHeader.rowCount, 2);
-        expect(fruitHeader.isExpanded, true);
-        expect((result[1] as GridDataRow<TestRow>).rowId, 1);
-        expect((result[2] as GridDataRow<TestRow>).rowId, 3);
+      // Fruit (rows 1,3) appears before Vegetable (rows 2,4), even though
+      // rows are interleaved in displayOrder.
+      expect(result.length, 6); // 2 headers + 4 data rows
+      final fruitHeader = result[0] as GridGroupHeaderRow<TestRow>;
+      expect(fruitHeader.displayLabel, 'Fruit');
+      expect(fruitHeader.rowCount, 2);
+      expect(fruitHeader.isExpanded, true);
+      expect((result[1] as GridDataRow<TestRow>).rowId, 1);
+      expect((result[2] as GridDataRow<TestRow>).rowId, 3);
 
-        final vegHeader = result[3] as GridGroupHeaderRow<TestRow>;
-        expect(vegHeader.displayLabel, 'Vegetable');
-        expect(vegHeader.rowCount, 2);
-        expect((result[4] as GridDataRow<TestRow>).rowId, 2);
-        expect((result[5] as GridDataRow<TestRow>).rowId, 4);
-      },
-    );
+      final vegHeader = result[3] as GridGroupHeaderRow<TestRow>;
+      expect(vegHeader.displayLabel, 'Vegetable');
+      expect(vegHeader.rowCount, 2);
+      expect((result[4] as GridDataRow<TestRow>).rowId, 2);
+      expect((result[5] as GridDataRow<TestRow>).rowId, 4);
+    });
 
-    test(
-      'collapsed group omits its data rows but keeps the header with the full count',
-      () {
-        const groupKey = '1:Fruit';
-        final result = computeDisplayRows<TestRow>(
-          displayOrder: displayOrder,
-          rowsById: rowsById,
-          columns: columns,
-          group: const GroupState(
-            groupedColumnIds: [1],
-            expandedGroups: {groupKey: false, '1:Vegetable': true},
-          ),
-        );
+    test('collapsed group omits its data rows but keeps the header with the full count', () {
+      const groupKey = '1:Fruit';
+      final result = computeDisplayRows<TestRow>(
+        displayOrder: displayOrder,
+        rowsById: rowsById,
+        columns: columns,
+        group: const GroupState(
+          groupedColumnIds: [1],
+          expandedGroups: {groupKey: false, '1:Vegetable': true},
+        ),
+      );
 
-        // Fruit collapsed (header only), Vegetable expanded (header + 2 rows).
-        expect(result.length, 4);
-        final fruitHeader = result[0] as GridGroupHeaderRow<TestRow>;
-        expect(fruitHeader.groupKey, groupKey);
-        expect(fruitHeader.isExpanded, false);
-        expect(fruitHeader.rowCount, 2);
-        expect(result[1] is GridGroupHeaderRow<TestRow>, true);
-      },
-    );
+      // Fruit collapsed (header only), Vegetable expanded (header + 2 rows).
+      expect(result.length, 4);
+      final fruitHeader = result[0] as GridGroupHeaderRow<TestRow>;
+      expect(fruitHeader.groupKey, groupKey);
+      expect(fruitHeader.isExpanded, false);
+      expect(fruitHeader.rowCount, 2);
+      expect(result[1] is GridGroupHeaderRow<TestRow>, true);
+    });
 
     test('groups default to collapsed when never explicitly toggled', () {
       final result = computeDisplayRows<TestRow>(

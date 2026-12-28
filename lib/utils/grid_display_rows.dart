@@ -109,10 +109,7 @@ List<DataGridColumn<T>> _resolveGroupColumns<T extends DataGridRow>(
 ) {
   if (!group.hasGroups) return const [];
   final byId = {for (final c in columns) c.id: c};
-  return [
-    for (final id in group.groupedColumnIds)
-      ?byId[id],
-  ];
+  return [for (final id in group.groupedColumnIds) ?byId[id]];
 }
 
 class _Bucket {

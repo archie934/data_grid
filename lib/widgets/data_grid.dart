@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -386,9 +387,9 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
     }
 
     // --- Horizontal ---
-    final visibleColumns = _resolveEffectiveColumns(
-      state,
-    ).where((c) => c.visible).toList();
+    final visibleColumns = _resolveEffectiveColumns(state)
+        .where((c) => c.visible)
+        .toList();
     final colIndex = visibleColumns.indexWhere((c) => c.id == colId);
     if (colIndex < 0) return;
 

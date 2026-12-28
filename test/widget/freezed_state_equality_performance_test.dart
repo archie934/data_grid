@@ -329,60 +329,56 @@ void main() {
       });
 
       if (rowCount >= 10000) {
-        test(
-          'sort/filter isolate path @ $rowCount rows',
-          () async {
-            final controller = DataGridController<_BenchRow>(
-              initialColumns: _generateColumns(_columnCount),
-              initialRows: _generateRows(rowCount),
-              sortDebounce: Duration.zero,
-              sortIsolateThreshold: 1, // force the isolate path
-              filterIsolateThreshold: 1, // force the isolate path
+        test('sort/filter isolate path @ $rowCount rows', () async {
+          final controller = DataGridController<_BenchRow>(
+            initialColumns: _generateColumns(_columnCount),
+            initialRows: _generateRows(rowCount),
+            sortDebounce: Duration.zero,
+            sortIsolateThreshold: 1, // force the isolate path
+            filterIsolateThreshold: 1, // force the isolate path
+          );
+          addTearDown(controller.dispose);
+
+          final sortUsecs = <int>[];
+          for (var i = 0; i < _heavyIterations; i++) {
+            final direction = i.isEven
+                ? SortDirection.ascending
+                : SortDirection.descending;
+            final prevDisplayOrder = controller.state.displayOrder;
+            final sw = Stopwatch()..start();
+            controller.addEvent(SortEvent(columnId: 1, direction: direction));
+            await _waitForState(
+              controller,
+              (s) => !identical(s.displayOrder, prevDisplayOrder),
             );
-            addTearDown(controller.dispose);
+            sw.stop();
+            sortUsecs.add(sw.elapsedMicroseconds);
+          }
+          _printBench('SortEvent isolate path (deep)', sortUsecs);
 
-            final sortUsecs = <int>[];
-            for (var i = 0; i < _heavyIterations; i++) {
-              final direction = i.isEven
-                  ? SortDirection.ascending
-                  : SortDirection.descending;
-              final prevDisplayOrder = controller.state.displayOrder;
-              final sw = Stopwatch()..start();
-              controller.addEvent(SortEvent(columnId: 1, direction: direction));
-              await _waitForState(
-                controller,
-                (s) => !identical(s.displayOrder, prevDisplayOrder),
-              );
-              sw.stop();
-              sortUsecs.add(sw.elapsedMicroseconds);
-            }
-            _printBench('SortEvent isolate path (deep)', sortUsecs);
+          final filterUsecs = <int>[];
+          for (var i = 0; i < _heavyIterations; i++) {
+            final prevDisplayOrder = controller.state.displayOrder;
+            final sw = Stopwatch()..start();
+            controller.addEvent(
+              FilterEvent(
+                columnId: 1,
+                operator: FilterOperator.greaterThanOrEqual,
+                value: i * 10,
+              ),
+            );
+            await _waitForState(
+              controller,
+              (s) => !identical(s.displayOrder, prevDisplayOrder),
+            );
+            sw.stop();
+            filterUsecs.add(sw.elapsedMicroseconds);
 
-            final filterUsecs = <int>[];
-            for (var i = 0; i < _heavyIterations; i++) {
-              final prevDisplayOrder = controller.state.displayOrder;
-              final sw = Stopwatch()..start();
-              controller.addEvent(
-                FilterEvent(
-                  columnId: 1,
-                  operator: FilterOperator.greaterThanOrEqual,
-                  value: i * 10,
-                ),
-              );
-              await _waitForState(
-                controller,
-                (s) => !identical(s.displayOrder, prevDisplayOrder),
-              );
-              sw.stop();
-              filterUsecs.add(sw.elapsedMicroseconds);
-
-              controller.addEvent(ClearFilterEvent(columnId: 1));
-              await _waitForState(controller, (s) => !s.filter.hasFilters);
-            }
-            _printBench('FilterEvent isolate path (deep)', filterUsecs);
-          },
-          timeout: const Timeout(Duration(minutes: 2)),
-        );
+            controller.addEvent(ClearFilterEvent(columnId: 1));
+            await _waitForState(controller, (s) => !s.filter.hasFilters);
+          }
+          _printBench('FilterEvent isolate path (deep)', filterUsecs);
+        }, timeout: const Timeout(Duration(minutes: 2)));
       }
     }
   });

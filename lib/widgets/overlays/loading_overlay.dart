@@ -97,9 +97,8 @@ class DataGridLoadingOverlay extends StatelessWidget {
                 SizedBox(height: overlayTheme.indicatorTextSpacing),
                 Text(
                   message ?? overlayTheme.defaultMessage,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w500),
                 ),
               ],
             ),

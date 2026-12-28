@@ -115,7 +115,9 @@ class ExpandAllGroupsEvent extends DataGridEvent {
       group: state.group,
     );
     return state.copyWith(
-      group: state.group.copyWith(expandedGroups: {for (final k in keys) k: true}),
+      group: state.group.copyWith(
+        expandedGroups: {for (final k in keys) k: true},
+      ),
     );
   }
 }

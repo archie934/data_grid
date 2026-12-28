@@ -37,7 +37,8 @@ DataGridController<ApiTestRow> _createController() {
   return controller;
 }
 
-Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 50));
+Future<void> _settle() =>
+    Future<void>.delayed(const Duration(milliseconds: 50));
 
 void main() {
   group('DataGridController headless API', () {

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_data_grid/controllers/data_grid_controller.dart';
@@ -159,9 +160,7 @@ class _DataGridCellState<T extends DataGridRow> extends State<DataGridCell<T>> {
     _subscription = controller.state$
         .map((s) => _CellDisplayState.from(s, rowId, columnId, cellId))
         .distinct()
-        .skip(
-          1,
-        ) // Skip the BehaviorSubject seed — _displayState is already set from controller.state
+        .skip(1) // Skip the BehaviorSubject seed — _displayState is already set from controller.state
         .listen((ds) {
           if (mounted) setState(() => _displayState = ds);
         });

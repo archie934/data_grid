@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_data_grid/data_grid.dart';
+
 import '../models/product_row.dart';
 
 /// Reads row data from [CellScope] — no builder function, no allocations.

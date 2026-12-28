@@ -1,3 +1,7 @@
+## 0.3.1 - 2026-12-28
+
+* Fixed static analysis and formatting issues reported by pub.dev (code formatted with the current `dart format`, null-aware collection element in `grid_display_rows.dart`). No behavior changes.
+
 ## 0.3.0 - 2026-12-28
 
 * **Behavior change**: the default filter field no longer filters while you type. Press the search button or Enter to apply; emptying the field clears the filter immediately, and the clear button appears once a filter is applied. `DefaultFilterWidget.debounce` is deprecated and has no effect.

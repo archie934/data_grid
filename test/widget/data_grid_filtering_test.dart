@@ -517,10 +517,8 @@ void main() {
         columns: columns,
       );
 
-      final results = await Future.wait([
-        first,
-        second,
-      ]).timeout(const Duration(seconds: 1));
+      final results = await Future.wait([first, second])
+          .timeout(const Duration(seconds: 1));
       expect(results, [
         [1.0],
         [2.0],

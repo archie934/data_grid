@@ -24,7 +24,7 @@ A fast, reactive data grid for Flutter. It supports virtualized rendering, sorti
 
 ```yaml
 dependencies:
-  flutter_data_grid: ^0.3.0
+  flutter_data_grid: ^0.3.1
 ```
 
 ```dart

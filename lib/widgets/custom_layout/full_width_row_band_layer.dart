@@ -6,8 +6,10 @@ import 'package:flutter_data_grid/widgets/custom_layout/row_metrics.dart';
 
 /// Builds the full-width band widget for [entry] at [rowIndex], or `null` if
 /// this row should render as ordinary cells instead (no band overlay).
-typedef RowBandBuilder<T extends DataGridRow> =
-    Widget? Function(GridDisplayRow<T> entry, int rowIndex);
+typedef RowBandBuilder<T extends DataGridRow> = Widget? Function(
+  GridDisplayRow<T> entry,
+  int rowIndex,
+);
 
 /// Renders full-width band widgets as an overlay spanning both the pinned
 /// and unpinned quadrants, virtualized the same way those quadrants are
