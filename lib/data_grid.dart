@@ -32,7 +32,7 @@ export 'widgets/data_grid_pagination.dart';
 
 // Cell widgets (for customization)
 export 'widgets/cells/cell_scope.dart';
-export 'widgets/cells/data_grid_cell.dart';
+export 'widgets/cells/data_grid_cell.dart' hide DataGridMeasureCell;
 export 'widgets/cells/data_grid_header_cell.dart';
 
 // Filter widgets (for customization)

@@ -100,7 +100,7 @@ void main() {
     expect(find.text('20.00'), findsWidgets);
 
     await tester.runAsync(() async {
-      controller.updateCell(0.0, 1, '7');
+      controller.data.updateCell(0.0, 1, '7');
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();
@@ -138,7 +138,7 @@ void main() {
     final idTextBefore = tester.widget<Text>(find.text('ID0'));
 
     await tester.runAsync(() async {
-      controller.updateCell(0.0, 1, '9');
+      controller.data.updateCell(0.0, 1, '9');
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();
@@ -175,7 +175,7 @@ void main() {
     );
 
     await tester.runAsync(() async {
-      controller.refreshCells(rowIds: [0.0]);
+      controller.data.refreshCells(rowIds: [0.0]);
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();

@@ -72,7 +72,7 @@ void main() {
     });
 
     test('enable pagination slices displayOrder correctly', () async {
-      controller.enablePagination(true);
+      controller.paging.enable(true);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.enabled, true);
@@ -83,10 +83,10 @@ void main() {
     });
 
     test('setPageSize updates page size and reslices data', () async {
-      controller.enablePagination(true);
+      controller.paging.enable(true);
       await waitForStateUpdate();
 
-      controller.setPageSize(25);
+      controller.paging.setPageSize(25);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.pageSize, 25);
@@ -95,14 +95,14 @@ void main() {
     });
 
     test('nextPage navigates to next page', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 1);
       expect(controller.state.displayOrder.first, 0.0);
 
-      controller.nextPage();
+      controller.paging.nextPage();
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 2);
@@ -110,14 +110,14 @@ void main() {
     });
 
     test('previousPage navigates to previous page', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
-      controller.setPage(3);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
+      controller.paging.setPage(3);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 3);
 
-      controller.previousPage();
+      controller.paging.previousPage();
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 2);
@@ -125,14 +125,14 @@ void main() {
     });
 
     test('firstPage navigates to first page', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
-      controller.setPage(5);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
+      controller.paging.setPage(5);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 5);
 
-      controller.firstPage();
+      controller.paging.firstPage();
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 1);
@@ -140,11 +140,11 @@ void main() {
     });
 
     test('lastPage navigates to last page', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForStateUpdate();
 
-      controller.lastPage();
+      controller.paging.lastPage();
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 10);
@@ -153,11 +153,11 @@ void main() {
     });
 
     test('setPage navigates to specific page', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForStateUpdate();
 
-      controller.setPage(5);
+      controller.paging.setPage(5);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 5);
@@ -166,65 +166,65 @@ void main() {
     });
 
     test('setPage clamps to valid page range', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForStateUpdate();
 
-      controller.setPage(0);
+      controller.paging.setPage(0);
       await waitForStateUpdate();
       expect(controller.state.pagination.currentPage, 1);
 
-      controller.setPage(100);
+      controller.paging.setPage(100);
       await waitForStateUpdate();
       expect(controller.state.pagination.currentPage, 10);
     });
 
     test('hasNextPage returns correct value', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForStateUpdate();
 
       expect(controller.state.hasNextPage, true);
 
-      controller.setPage(10);
+      controller.paging.setPage(10);
       await waitForStateUpdate();
       expect(controller.state.hasNextPage, false);
     });
 
     test('hasPreviousPage returns correct value', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForStateUpdate();
 
       expect(controller.state.hasPreviousPage, false);
 
-      controller.setPage(2);
+      controller.paging.setPage(2);
       await waitForStateUpdate();
       expect(controller.state.hasPreviousPage, true);
     });
 
     test('currentPageStart and currentPageEnd calculate correctly', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(25);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(25);
       await waitForStateUpdate();
 
       expect(controller.state.currentPageStart, 1);
       expect(controller.state.currentPageEnd, 25);
 
-      controller.setPage(2);
+      controller.paging.setPage(2);
       await waitForStateUpdate();
       expect(controller.state.currentPageStart, 26);
       expect(controller.state.currentPageEnd, 50);
     });
 
     test('disable pagination shows all rows', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForStateUpdate();
 
       expect(controller.state.displayOrder.length, 10);
 
-      controller.enablePagination(false);
+      controller.paging.enable(false);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.enabled, false);
@@ -232,9 +232,9 @@ void main() {
     });
 
     test('pagination resets to page 1 when filter is applied', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
-      controller.setPage(5);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
+      controller.paging.setPage(5);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 5);
@@ -252,9 +252,9 @@ void main() {
     });
 
     test('pagination resets to page 1 when sort is applied', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
-      controller.setPage(5);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
+      controller.paging.setPage(5);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.currentPage, 5);
@@ -269,8 +269,8 @@ void main() {
     });
 
     test('pagination works with filtered data', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForStateUpdate();
 
       controller.addEvent(
@@ -297,9 +297,9 @@ void main() {
     });
 
     test('pagination startIndex and endIndex calculate correctly', () async {
-      controller.enablePagination(true);
-      controller.setPageSize(25);
-      controller.setPage(3);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(25);
+      controller.paging.setPage(3);
       await waitForStateUpdate();
 
       final pagination = controller.state.pagination;
@@ -309,8 +309,8 @@ void main() {
     });
 
     testWidgets('pagination widget renders when enabled', (tester) async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForAsync(tester);
 
       await tester.pumpWidget(
@@ -357,8 +357,8 @@ void main() {
     });
 
     testWidgets('pagination navigation buttons work', (tester) async {
-      controller.enablePagination(true);
-      controller.setPageSize(10);
+      controller.paging.enable(true);
+      controller.paging.setPageSize(10);
       await waitForAsync(tester);
 
       await tester.pumpWidget(
@@ -389,7 +389,7 @@ void main() {
     });
 
     testWidgets('pagination page size dropdown works', (tester) async {
-      controller.enablePagination(true);
+      controller.paging.enable(true);
       await waitForAsync(tester);
 
       await tester.pumpWidget(
@@ -428,10 +428,10 @@ void main() {
     });
 
     test('server-side pagination mode can be set', () async {
-      controller.enablePagination(true);
+      controller.paging.enable(true);
       await waitForStateUpdate();
 
-      controller.setServerSidePagination(true);
+      controller.paging.setServerSide(true);
       await waitForStateUpdate();
 
       expect(controller.state.pagination.serverSide, true);

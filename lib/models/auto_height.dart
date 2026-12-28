@@ -2,6 +2,11 @@ import 'package:flutter_data_grid/delegates/row_height_delegate.dart';
 
 /// Opts rows into content-measured height instead of a single fixed scalar.
 ///
+/// **Experimental.** Auto row height works, but it's slower to scroll than a
+/// fixed [DataGrid.rowHeight], especially in debug builds, and its API and
+/// behavior may change in a minor release. Prefer a fixed row height unless
+/// rows really need to fit their content.
+///
 /// Row height is the max intrinsic height across all cells in that row —
 /// standard grid semantics, no per-column override. A column whose content
 /// must never grow the row should constrain its own `cellWidget` (e.g. with

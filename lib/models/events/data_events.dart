@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter_data_grid/models/data/cell_value_change.dart';
 import 'package:flutter_data_grid/models/data/row.dart';
 import 'package:flutter_data_grid/models/state/grid_state.dart';
 import 'package:flutter_data_grid/models/events/base_event.dart';
 import 'package:flutter_data_grid/models/events/event_context.dart';
+import 'package:flutter_data_grid/utils/view_pipeline.dart';
 
 /// Loads a new set of rows into the grid, optionally appending to existing data.
 class LoadDataEvent<T> extends DataGridEvent {
@@ -24,42 +23,17 @@ class LoadDataEvent<T> extends DataGridEvent {
 
     context.dataIndexer.setData(newRowsById);
 
-    final filteredIds = context.state.filter.hasFilters
-        ? await context.filterDelegate.applyFilters(
-            rowsById: newRowsById,
-            filters: context.state.filter.columnFilters.values.toList(),
-            columns: context.state.columns,
-          )
-        : newRowsById.keys.toList();
-
-    final sortedIds = context.state.sort.hasSort
-        ? context.dataIndexer.sortIds(
-            newRowsById,
-            filteredIds,
-            context.state.sort.sortColumn!,
-            context.state.columns,
-          )
-        : filteredIds;
-
-    final totalItems = sortedIds.length;
-
-    List<double> finalDisplayOrder;
-    if (context.state.pagination.enabled &&
-        !context.state.pagination.serverSide) {
-      final startIndex = context.state.pagination.startIndex(totalItems);
-      final endIndex = context.state.pagination.endIndex(totalItems);
-      finalDisplayOrder = sortedIds.sublist(
-        math.min(startIndex, sortedIds.length),
-        math.min(endIndex, sortedIds.length),
-      );
-    } else {
-      finalDisplayOrder = sortedIds;
-    }
+    final pending = recomputeView(
+      context,
+      rowsById: newRowsById,
+      unfilteredIds: () => newRowsById.keys.toList(),
+    );
+    final view = pending is ViewResult ? pending : await pending;
 
     return context.state.copyWith(
       rowsById: newRowsById,
-      displayOrder: finalDisplayOrder,
-      totalItems: totalItems,
+      displayOrder: view.displayOrder,
+      totalItems: view.totalItems,
       isLoading: false,
     );
   }
@@ -129,26 +103,17 @@ class InsertRowEvent extends DataGridEvent {
 
     context.dataIndexer.setData(newRowsById);
 
-    final filteredIds = context.state.filter.hasFilters
-        ? await context.filterDelegate.applyFilters(
-            rowsById: newRowsById,
-            filters: context.state.filter.columnFilters.values.toList(),
-            columns: context.state.columns,
-          )
-        : newDisplayOrder;
-
-    final sortedIds = context.state.sort.hasSort
-        ? context.dataIndexer.sortIds(
-            newRowsById,
-            filteredIds,
-            context.state.sort.sortColumn!,
-            context.state.columns,
-          )
-        : filteredIds;
+    final pending = recomputeView(
+      context,
+      rowsById: newRowsById,
+      unfilteredIds: () => newDisplayOrder,
+      paginate: false,
+    );
+    final view = pending is ViewResult ? pending : await pending;
 
     return context.state.copyWith(
       rowsById: newRowsById,
-      displayOrder: sortedIds,
+      displayOrder: view.displayOrder,
     );
   }
 }
@@ -177,26 +142,17 @@ class InsertRowsEvent extends DataGridEvent {
 
     context.dataIndexer.setData(newRowsById);
 
-    final filteredIds = context.state.filter.hasFilters
-        ? await context.filterDelegate.applyFilters(
-            rowsById: newRowsById,
-            filters: context.state.filter.columnFilters.values.toList(),
-            columns: context.state.columns,
-          )
-        : newDisplayOrder;
-
-    final sortedIds = context.state.sort.hasSort
-        ? context.dataIndexer.sortIds(
-            newRowsById,
-            filteredIds,
-            context.state.sort.sortColumn!,
-            context.state.columns,
-          )
-        : filteredIds;
+    final pending = recomputeView(
+      context,
+      rowsById: newRowsById,
+      unfilteredIds: () => newDisplayOrder,
+      paginate: false,
+    );
+    final view = pending is ViewResult ? pending : await pending;
 
     return context.state.copyWith(
       rowsById: newRowsById,
-      displayOrder: sortedIds,
+      displayOrder: view.displayOrder,
     );
   }
 }
@@ -313,26 +269,17 @@ class UpdateRowEvent extends DataGridEvent {
 
     context.dataIndexer.setData(newRowsById);
 
-    final filteredIds = context.state.filter.hasFilters
-        ? await context.filterDelegate.applyFilters(
-            rowsById: newRowsById,
-            filters: context.state.filter.columnFilters.values.toList(),
-            columns: context.state.columns,
-          )
-        : context.state.displayOrder;
-
-    final sortedIds = context.state.sort.hasSort
-        ? context.dataIndexer.sortIds(
-            newRowsById,
-            filteredIds,
-            context.state.sort.sortColumn!,
-            context.state.columns,
-          )
-        : filteredIds;
+    final pending = recomputeView(
+      context,
+      rowsById: newRowsById,
+      unfilteredIds: () => context.state.displayOrder,
+      paginate: false,
+    );
+    final view = pending is ViewResult ? pending : await pending;
 
     return context.state.copyWith(
       rowsById: newRowsById,
-      displayOrder: sortedIds,
+      displayOrder: view.displayOrder,
     );
   }
 }
@@ -359,7 +306,7 @@ class UpdateRowEvent extends DataGridEvent {
 ///
 /// ```dart
 /// order.applyDiscount(0.1);            // mutates several fields at once
-/// controller.refreshCells(rowIds: [order.id]);
+/// controller.data.refreshCells(rowIds: [order.id]);
 /// ```
 class RefreshCellsEvent extends DataGridEvent {
   /// Rows to refresh. Empty means every row currently held by the grid.

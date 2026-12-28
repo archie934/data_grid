@@ -18,6 +18,7 @@ import 'package:flutter_data_grid/widgets/custom_layout/grid_pinned_quadrant.dar
 import 'package:flutter_data_grid/widgets/custom_layout/grid_unpinned_quadrant.dart';
 import 'package:flutter_data_grid/widgets/custom_layout/offstage_row_measurer.dart';
 import 'package:flutter_data_grid/widgets/custom_layout/row_metrics.dart';
+import 'package:flutter_data_grid/widgets/custom_layout/row_remeasure_scope.dart';
 import 'package:flutter_data_grid/widgets/overlays/group_header_band.dart';
 import 'package:flutter_data_grid/widgets/scroll/vertical_scrollbar.dart';
 import 'package:flutter_data_grid/widgets/scroll/horizontal_scrollbar.dart';
@@ -197,151 +198,158 @@ class _CustomLayoutGridBodyState<T extends DataGridRow>
     final scrollbarWidth = theme.dimensions.scrollbarWidth;
     final scrollController = _cachedScrollController;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final viewportWidth = constraints.maxWidth;
-        final viewportHeight = constraints.maxHeight;
+    // Always present (callback null when auto height is off) so toggling
+    // auto row height doesn't change the tree shape and remount the grid.
+    return RowRemeasureScope(
+      requestRemeasure: _requestRemeasureOrNull,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final viewportWidth = constraints.maxWidth;
+          final viewportHeight = constraints.maxHeight;
 
-        _syncColumnPartition(columns);
-        final pinnedIndices = _pinnedIndices;
-        final unpinnedIndices = _unpinnedIndices;
-        final pinnedWidth = _pinnedWidth;
-        final unpinnedWidth = _unpinnedWidth;
+          _syncColumnPartition(columns);
+          final pinnedIndices = _pinnedIndices;
+          final unpinnedIndices = _unpinnedIndices;
+          final pinnedWidth = _pinnedWidth;
+          final unpinnedWidth = _unpinnedWidth;
 
-        final rowCount = rows.length;
-        final rowMetrics = widget.rowMetrics;
-        final totalHeight = rowMetrics.offsetOf(rowCount);
-        final scrollableViewportWidth = viewportWidth - pinnedWidth;
-        final rowHeightMeasurement = _buildRowHeightMeasurement(rowMetrics);
-        final rowHeightVersion = _rowHeightVersionOrNull;
+          final rowCount = rows.length;
+          final rowMetrics = widget.rowMetrics;
+          final totalHeight = rowMetrics.offsetOf(rowCount);
+          final scrollableViewportWidth = viewportWidth - pinnedWidth;
+          final rowHeightMeasurement = _buildRowHeightMeasurement(rowMetrics);
+          final rowHeightVersion = _rowHeightVersionOrNull;
 
-        _syncScrollDimensions(
-          scrollableViewportWidth: scrollableViewportWidth,
-          viewportHeight: viewportHeight,
-          unpinnedWidth: unpinnedWidth,
-          totalHeight: totalHeight,
-        );
+          _syncScrollDimensions(
+            scrollableViewportWidth: scrollableViewportWidth,
+            viewportHeight: viewportHeight,
+            unpinnedWidth: unpinnedWidth,
+            totalHeight: totalHeight,
+          );
 
-        _updateLayoutCache(columns, rows, pinnedWidth);
+          _updateLayoutCache(columns, rows, pinnedWidth);
 
-        return Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerSignal: _onPointerSignal,
-          onPointerDown: _onPointerDown,
-          onPointerMove: _onPointerMove,
-          onPointerUp: _onPointerUp,
-          onPointerCancel: _onPointerCancel,
-          onPointerPanZoomStart: _onPointerPanZoomStart,
-          onPointerPanZoomUpdate: _onPointerPanZoomUpdate,
-          onPointerPanZoomEnd: _onPointerPanZoomEnd,
-          child: Stack(
-            children: [
-              if (rowHeightMeasurement != null &&
-                  widget.autoRowHeight!.measureAheadExtent > 0)
-                Positioned.fill(
-                  child: OffstageRowMeasurer<T>(
-                    columns: columns,
-                    columnIndices: [...pinnedIndices, ...unpinnedIndices],
-                    rows: rows,
-                    rowsById: rowsById,
-                    measurement: rowHeightMeasurement,
-                    vOffset: _vOffset,
-                    viewportHeight: viewportHeight,
-                    measureAheadExtent:
-                        widget.autoRowHeight!.measureAheadExtent,
+          return Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerSignal: _onPointerSignal,
+            onPointerDown: _onPointerDown,
+            onPointerMove: _onPointerMove,
+            onPointerUp: _onPointerUp,
+            onPointerCancel: _onPointerCancel,
+            onPointerPanZoomStart: _onPointerPanZoomStart,
+            onPointerPanZoomUpdate: _onPointerPanZoomUpdate,
+            onPointerPanZoomEnd: _onPointerPanZoomEnd,
+            child: Stack(
+              children: [
+                if (rowHeightMeasurement != null &&
+                    widget.autoRowHeight!.measureAheadExtent > 0)
+                  Positioned.fill(
+                    child: OffstageRowMeasurer<T>(
+                      columns: columns,
+                      columnIndices: [...pinnedIndices, ...unpinnedIndices],
+                      rows: rows,
+                      rowsById: rowsById,
+                      measurement: _buildOffstageMeasurement(
+                        rowHeightMeasurement,
+                      ),
+                      vOffset: _vOffset,
+                      viewportHeight: viewportHeight,
+                      measureAheadExtent:
+                          widget.autoRowHeight!.measureAheadExtent,
+                    ),
                   ),
-                ),
-              Positioned.fill(
-                child: GridUnpinnedQuadrant<T>(
-                  columns: columns,
-                  unpinnedIndices: unpinnedIndices,
-                  pinnedWidth: pinnedWidth,
-                  viewportWidth: viewportWidth,
-                  viewportHeight: viewportHeight,
-                  rows: rows,
-                  rowsById: rowsById,
-                  rowCount: rowCount,
-                  rowMetrics: rowMetrics,
-                  cacheExtent: widget.cacheExtent,
-                  hOffset: _hOffset,
-                  vOffset: _vOffset,
-                  measurement: rowHeightMeasurement,
-                  rowHeightVersion: rowHeightVersion,
-                ),
-              ),
-              if (pinnedWidth > 0)
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: pinnedWidth,
-                  child: GridPinnedQuadrant<T>(
+                Positioned.fill(
+                  child: GridUnpinnedQuadrant<T>(
                     columns: columns,
-                    pinnedIndices: pinnedIndices,
+                    unpinnedIndices: unpinnedIndices,
+                    pinnedWidth: pinnedWidth,
+                    viewportWidth: viewportWidth,
                     viewportHeight: viewportHeight,
                     rows: rows,
                     rowsById: rowsById,
                     rowCount: rowCount,
                     rowMetrics: rowMetrics,
                     cacheExtent: widget.cacheExtent,
-                    backgroundColor: theme.colors.evenRowColor,
+                    hOffset: _hOffset,
                     vOffset: _vOffset,
                     measurement: rowHeightMeasurement,
                     rowHeightVersion: rowHeightVersion,
                   ),
                 ),
-              if (state.group.hasGroups)
-                Positioned.fill(
-                  child: FullWidthRowBandLayer<T>(
-                    rows: rows,
-                    viewportWidth: viewportWidth,
-                    viewportHeight: viewportHeight,
-                    rowMetrics: rowMetrics,
-                    cacheExtent: widget.cacheExtent,
-                    vOffset: _vOffset,
-                    rowHeightVersion: rowHeightVersion,
-                    // Method tear-off, not an inline closure: FullWidthRowBandLayer
-                    // clears its band cache when bandBuilder's identity changes,
-                    // and a closure literal is a new object on every build.
-                    bandBuilder: _buildGroupBand,
+                if (pinnedWidth > 0)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: pinnedWidth,
+                    child: GridPinnedQuadrant<T>(
+                      columns: columns,
+                      pinnedIndices: pinnedIndices,
+                      viewportHeight: viewportHeight,
+                      rows: rows,
+                      rowsById: rowsById,
+                      rowCount: rowCount,
+                      rowMetrics: rowMetrics,
+                      cacheExtent: widget.cacheExtent,
+                      backgroundColor: theme.colors.evenRowColor,
+                      vOffset: _vOffset,
+                      measurement: rowHeightMeasurement,
+                      rowHeightVersion: rowHeightVersion,
+                    ),
                   ),
-                ),
-              if (scrollController != null && _maxVScroll > 0)
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  bottom: _maxHScroll > 0 ? scrollbarWidth : 0,
-                  child: VerticalDataGridScrollbar(
-                    controller: scrollController.verticalController,
+                if (state.group.hasGroups)
+                  Positioned.fill(
+                    child: FullWidthRowBandLayer<T>(
+                      rows: rows,
+                      viewportWidth: viewportWidth,
+                      viewportHeight: viewportHeight,
+                      rowMetrics: rowMetrics,
+                      cacheExtent: widget.cacheExtent,
+                      vOffset: _vOffset,
+                      rowHeightVersion: rowHeightVersion,
+                      // Method tear-off, not an inline closure: FullWidthRowBandLayer
+                      // clears its band cache when bandBuilder's identity changes,
+                      // and a closure literal is a new object on every build.
+                      bandBuilder: _buildGroupBand,
+                    ),
                   ),
-                ),
-              if (scrollController != null && _maxHScroll > 0)
-                Positioned(
-                  left: pinnedWidth,
-                  right: _maxVScroll > 0 ? scrollbarWidth : 0,
-                  bottom: 0,
-                  child: HorizontalDataGridScrollbar(
-                    controller: scrollController.horizontalController,
+                if (scrollController != null && _maxVScroll > 0)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    bottom: _maxHScroll > 0 ? scrollbarWidth : 0,
+                    child: VerticalDataGridScrollbar(
+                      controller: scrollController.verticalController,
+                    ),
                   ),
-                ),
-              if (_isDragSelecting &&
-                  _dragSelectStart != null &&
-                  _dragSelectCurrent != null)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _DragSelectionPainter(
-                        start: _dragSelectStart!,
-                        end: _dragSelectCurrent!,
-                        color: theme.colors.dragSelectOverlayColor,
+                if (scrollController != null && _maxHScroll > 0)
+                  Positioned(
+                    left: pinnedWidth,
+                    right: _maxVScroll > 0 ? scrollbarWidth : 0,
+                    bottom: 0,
+                    child: HorizontalDataGridScrollbar(
+                      controller: scrollController.horizontalController,
+                    ),
+                  ),
+                if (_isDragSelecting &&
+                    _dragSelectStart != null &&
+                    _dragSelectCurrent != null)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _DragSelectionPainter(
+                          start: _dragSelectStart!,
+                          end: _dragSelectCurrent!,
+                          color: theme.colors.dragSelectOverlayColor,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

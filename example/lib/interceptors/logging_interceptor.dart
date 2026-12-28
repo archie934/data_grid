@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_data_grid/data_grid.dart';
-import 'package:flutter_data_grid/models/events/edit_events.dart';
 import 'package:flutter_data_grid_example/models/product_row.dart';
 
 /// Logs every grid event and any errors to the debug console.

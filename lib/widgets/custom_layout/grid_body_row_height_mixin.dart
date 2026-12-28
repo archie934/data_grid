@@ -27,6 +27,10 @@ mixin _GridBodyRowHeightMixin<T extends DataGridRow>
   final Map<int, double> _pendingRowMeasurements = {};
   bool _rowMeasurementScheduled = false;
 
+  /// Rows in the pending batch that a quadrant laid out (loose, to measure
+  /// them), as opposed to rows measured only by [OffstageRowMeasurer].
+  final Set<int> _pendingQuadrantRows = {};
+
   /// Bumped once per applied measurement batch (auto mode only). Quadrants
   /// listen directly and do their own local setState + cell/band-list
   /// rebuild — this never triggers [CustomLayoutGridBody]'s `build()`.
@@ -41,7 +45,9 @@ mixin _GridBodyRowHeightMixin<T extends DataGridRow>
   void _rowHeightDidUpdateWidget(CustomLayoutGridBody<T> oldWidget) {
     if (oldWidget.rowMetrics == widget.rowMetrics) return;
     _pendingRowMeasurements.clear();
+    _pendingQuadrantRows.clear();
     _cachedRowHeightMeasurement = null;
+    _cachedOffstageMeasurement = null;
   }
 
   /// Exposed to quadrants only when auto mode is active — mirrors
@@ -76,7 +82,88 @@ mixin _GridBodyRowHeightMixin<T extends DataGridRow>
     );
   }
 
+  RowHeightMeasurement? _cachedOffstageMeasurement;
+
+  /// The [OffstageRowMeasurer]'s hook: the same as the quadrants' one, but
+  /// its reports don't mark rows as laid out by a quadrant. See
+  /// [_applyPendingRowMeasurements].
+  RowHeightMeasurement _buildOffstageMeasurement(RowHeightMeasurement forGrid) {
+    final cached = _cachedOffstageMeasurement;
+    if (cached != null &&
+        identical(cached.delegate, forGrid.delegate) &&
+        cached.maxHeightClamp == forGrid.maxHeightClamp) {
+      return cached;
+    }
+    return _cachedOffstageMeasurement = RowHeightMeasurement(
+      delegate: forGrid.delegate,
+      maxHeightClamp: forGrid.maxHeightClamp,
+      onMeasured: _onRowMeasuredOffstage,
+    );
+  }
+
+  final Set<double> _pendingRemeasureRowIds = {};
+  bool _remeasureScheduled = false;
+
+  /// Passed to cells through [RowRemeasureScope], or `null` while auto row
+  /// height is off. Must stay a stable tear-off.
+  void Function(double rowId)? get _requestRemeasureOrNull =>
+      widget.autoRowHeight != null ? _requestRowRemeasure : null;
+
+  /// A cell's content changed and its row may need a different height.
+  ///
+  /// Requests are collected and applied in a transient frame callback, at the
+  /// start of the next frame, before build. By then the stream deliveries
+  /// that triggered them (edit end, value changes) have all run, so the
+  /// cells already hold their new content. Bumping [_rowHeightVersion] there
+  /// makes the quadrants relayout in that same frame and measure the row
+  /// loosely, so the new height lands with no extra frame at the old height.
+  void _requestRowRemeasure(double rowId) {
+    _pendingRemeasureRowIds.add(rowId);
+    if (_remeasureScheduled) return;
+    _remeasureScheduled = true;
+    SchedulerBinding.instance.scheduleFrameCallback(
+      (_) => _flushRowRemeasure(),
+    );
+  }
+
+  void _flushRowRemeasure() {
+    _remeasureScheduled = false;
+    if (_pendingRemeasureRowIds.isEmpty) return;
+    final rowIds = _pendingRemeasureRowIds.toList();
+    _pendingRemeasureRowIds.clear();
+
+    if (!mounted) return;
+    final rowMetrics = widget.rowMetrics;
+    if (widget.autoRowHeight == null || rowMetrics is! AutoRowMetrics) return;
+
+    // A row still showing an editor would be measured at the editor's
+    // height. The cell asks again when the edit ends.
+    final editingCellId = context
+        .dataGridController<T>()
+        ?.state
+        .edit
+        .editingCellId;
+    final editingRowId = editingCellId == null
+        ? null
+        : parseCellId(editingCellId).$1;
+
+    var invalidated = false;
+    for (final rowId in rowIds) {
+      if (rowId == editingRowId) continue;
+      rowMetrics.delegate.invalidateRow(rowId);
+      invalidated = true;
+    }
+    // The quadrants only relayout when rowMetricsVersion changes; the
+    // measurement then comes back through _onRowMeasured as usual.
+    if (invalidated) _rowHeightVersion.value++;
+  }
+
   void _onRowMeasured(int row, double measuredHeight) {
+    _pendingQuadrantRows.add(row);
+    _onRowMeasuredOffstage(row, measuredHeight);
+  }
+
+  void _onRowMeasuredOffstage(int row, double measuredHeight) {
     final current = _pendingRowMeasurements[row];
     if (current == null || measuredHeight > current) {
       _pendingRowMeasurements[row] = measuredHeight;
@@ -95,6 +182,8 @@ mixin _GridBodyRowHeightMixin<T extends DataGridRow>
 
     final entries = _pendingRowMeasurements.entries.toList();
     _pendingRowMeasurements.clear();
+    final quadrantRows = _pendingQuadrantRows.toList();
+    _pendingQuadrantRows.clear();
 
     if (!mounted) return;
     final autoRowHeight = widget.autoRowHeight;
@@ -105,6 +194,7 @@ mixin _GridBodyRowHeightMixin<T extends DataGridRow>
     final vScroll = _vOffset.value;
     double deltaAboveViewport = 0;
     bool anyChanged = false;
+    bool anyQuadrantRowChanged = false;
 
     for (final entry in entries) {
       final row = entry.key;
@@ -117,12 +207,24 @@ mixin _GridBodyRowHeightMixin<T extends DataGridRow>
       if (!delegate.reportMeasured(row, clamped)) continue;
 
       anyChanged = true;
+      if (quadrantRows.contains(row)) anyQuadrantRowChanged = true;
       if (preOffset < vScroll) {
         deltaAboveViewport += clamped - preHeight;
       }
     }
 
-    if (!anyChanged) return;
+    if (!anyChanged) {
+      // Every reported row was laid out loose to be measured, so its cells
+      // are still at their natural sizes (shorter than the row, or 0 for an
+      // empty cell). Relayout once so they go back to tight row-height
+      // constraints. Skipped if the delegate didn't flag them, since they'd
+      // only be measured loose again.
+      // Rows measured only offstage were never laid out loose on screen.
+      if (quadrantRows.any(delegate.isMeasured)) {
+        _rowHeightVersion.value++;
+      }
+      return;
+    }
 
     if (deltaAboveViewport != 0) {
       _vOffset.value = (_vOffset.value + deltaAboveViewport).clamp(
@@ -136,10 +238,21 @@ mixin _GridBodyRowHeightMixin<T extends DataGridRow>
     final wasVScrollable = _maxVScroll > 0;
     _resyncScrollExtent(delegate.totalExtent);
 
-    // Always notify quadrants, even on the full-rebuild path below: their
+    // Notify the quadrants, even on the full-rebuild path below: their
     // GridLayoutDelegate only relayouts when rowMetricsVersion changes (the
     // delegate and measurement hook keep their identity across a patch).
-    _rowHeightVersion.value++;
+    //
+    // Skipped when only offstage-measured rows changed. Those rows weren't
+    // built by a quadrant: a quadrant lays out every unmeasured row it builds
+    // and reports it, so it would be in quadrantRows. So they sit outside
+    // every built range. Rows below it don't move anything built. Rows above
+    // it shift the built rows, but the anchor correction above moves _vOffset
+    // by the same amount, and that relayouts the quadrants through their
+    // relayout listenable anyway. Measure-ahead runs one batch per frame
+    // while idle, so this saves a full relayout of both quadrants per batch.
+    if (anyQuadrantRowChanged || quadrantRows.any(delegate.isMeasured)) {
+      _rowHeightVersion.value++;
+    }
 
     if ((_maxVScroll > 0) != wasVScrollable) {
       // The vertical scrollbar's presence in the widget tree is gated on

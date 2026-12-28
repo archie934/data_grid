@@ -48,26 +48,30 @@ class DataGridPagination<T extends DataGridRow> extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.first_page),
             onPressed: state.hasPreviousPage
-                ? () => controller.firstPage()
+                ? () => controller.paging.firstPage()
                 : null,
             tooltip: 'First page',
           ),
           IconButton(
             icon: const Icon(Icons.chevron_left),
             onPressed: state.hasPreviousPage
-                ? () => controller.previousPage()
+                ? () => controller.paging.previousPage()
                 : null,
             tooltip: 'Previous page',
           ),
           Text('Page $currentPage of $totalPages', style: const TextStyle()),
           IconButton(
             icon: const Icon(Icons.chevron_right),
-            onPressed: state.hasNextPage ? () => controller.nextPage() : null,
+            onPressed: state.hasNextPage
+                ? () => controller.paging.nextPage()
+                : null,
             tooltip: 'Next page',
           ),
           IconButton(
             icon: const Icon(Icons.last_page),
-            onPressed: state.hasNextPage ? () => controller.lastPage() : null,
+            onPressed: state.hasNextPage
+                ? () => controller.paging.lastPage()
+                : null,
             tooltip: 'Last page',
           ),
           const SizedBox(width: 16),
@@ -83,7 +87,7 @@ class DataGridPagination<T extends DataGridRow> extends StatelessWidget {
                 .toList(),
             onChanged: (newSize) {
               if (newSize != null) {
-                controller.setPageSize(newSize);
+                controller.paging.setPageSize(newSize);
               }
             },
           ),

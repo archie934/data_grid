@@ -57,7 +57,7 @@ void main() {
       final rows = [
         _Row(id: 0, label: 'tall', contentHeight: 200),
         _Row(id: 1, label: 'short', contentHeight: 20),
-        _Row(id: 2, label: 'short2', contentHeight: 20),
+        _Row(id: 2, label: 'brief', contentHeight: 20),
       ];
       final controller = _makeController(
         rows: rows,
@@ -344,7 +344,7 @@ void main() {
           sortDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
-        controller.enablePagination(true);
+        controller.paging.enable(true);
 
         Widget build(bool auto) => MaterialApp(
           home: Scaffold(

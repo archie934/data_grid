@@ -151,6 +151,54 @@ void main() {
       expect(delegate.totalExtent, 196.0);
     });
 
+    test('invalidateRow unflags the row and keeps its height', () {
+      final delegate = IndexedRowHeightDelegate()
+        ..rebuild([1, 2, 3], estimatedHeight: 48.0)
+        ..reportMeasured(1, 100.0);
+
+      delegate.invalidateRow(2);
+
+      expect(delegate.isMeasured(1), isFalse);
+      expect(delegate.heightOf(1), 100.0);
+      expect(delegate.totalExtent, 196.0);
+
+      // The cached height is dropped, so a rebuild doesn't restore it as
+      // measured before the row is measured again.
+      delegate.rebuild([3, 2, 1], estimatedHeight: 48.0);
+      expect(delegate.isMeasured(1), isFalse);
+      expect(delegate.heightOf(1), 48.0);
+
+      // Unknown ids and group-band slots are ignored.
+      delegate.invalidateRow(99);
+      delegate.rebuild([null, 1], estimatedHeight: 48.0);
+      delegate.invalidateRow(1);
+      expect(delegate.isMeasured(0), isFalse);
+    });
+
+    test('invalidateAll unflags every row and keeps their heights', () {
+      // Safe before the first rebuild.
+      IndexedRowHeightDelegate().invalidateAll();
+
+      final delegate = IndexedRowHeightDelegate()
+        ..rebuild([1, 2, 3], estimatedHeight: 48.0)
+        ..reportMeasured(0, 100.0)
+        ..reportMeasured(2, 60.0);
+
+      delegate.invalidateAll();
+
+      for (var i = 0; i < 3; i++) {
+        expect(delegate.isMeasured(i), isFalse);
+      }
+      expect(delegate.heightOf(0), 100.0);
+      expect(delegate.heightOf(2), 60.0);
+      expect(delegate.totalExtent, 208.0);
+
+      // The cache is dropped too, so a rebuild falls back to the estimate.
+      delegate.rebuild([3, 2, 1], estimatedHeight: 48.0);
+      expect(delegate.heightOf(0), 48.0);
+      expect(delegate.isMeasured(0), isFalse);
+    });
+
     test('measured flag survives rebuild by rowId', () {
       final delegate = IndexedRowHeightDelegate()
         ..rebuild([1, 2, 3], estimatedHeight: 48.0)

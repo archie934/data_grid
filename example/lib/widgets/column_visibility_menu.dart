@@ -47,13 +47,15 @@ class ColumnVisibilityMenu<T extends DataGridRow> extends StatelessWidget {
                 closeOnActivate: false,
                 leadingIcon: Checkbox(
                   value: column.visible,
-                  onChanged: (_) => controller.setColumnVisibility(
+                  onChanged: (_) => controller.columns.setColumnVisibility(
                     column.id,
                     !column.visible,
                   ),
                 ),
-                onPressed: () =>
-                    controller.setColumnVisibility(column.id, !column.visible),
+                onPressed: () => controller.columns.setColumnVisibility(
+                  column.id,
+                  !column.visible,
+                ),
                 child: Text(column.title),
               ),
           ],

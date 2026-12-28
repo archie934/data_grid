@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_data_grid/data_grid.dart';
 import 'package:flutter_data_grid/delegates/default_filter_delegate.dart';
@@ -428,6 +429,92 @@ void main() {
 
       expect(controller.state.filter.hasFilters, false);
       expect(controller.state.displayOrder.length, 3);
+    });
+  });
+
+  group('Keyboard events in filter field', () {
+    late DataGridController<TestRow> controller;
+
+    final nameField = find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.hintText == 'Filter Name...',
+    );
+
+    setUp(() {
+      controller = DataGridController<TestRow>(
+        initialColumns: [
+          DataGridColumn<TestRow>(
+            id: 1,
+            title: 'Name',
+            width: 150,
+            valueAccessor: (row) => row.name,
+            cellValueSetter: (row, value) {},
+          ),
+        ],
+        initialRows: [
+          TestRow(id: 1, name: 'Alice', age: 25, city: 'NY', salary: 1),
+          TestRow(id: 2, name: 'Bob', age: 30, city: 'LA', salary: 1),
+        ],
+        sortDebounce: Duration.zero,
+      );
+    });
+
+    tearDown(() => controller.dispose());
+
+    // An editable cell is active, so grid-level Enter would start editing it.
+    Future<void> pumpWithActiveCell(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: DataGrid<TestRow>(controller: controller)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      controller.addEvent(FocusCellEvent(rowId: 1, columnId: 1));
+      await waitForAsync(tester);
+      expect(controller.state.selection.activeCellId, isNotNull);
+    }
+
+    testWidgets('Enter in the filter field does not start a cell edit', (
+      tester,
+    ) async {
+      await pumpWithActiveCell(tester);
+
+      await tester.tap(nameField);
+      await tester.enterText(nameField, 'bob');
+      final handled = await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await waitForAsync(tester);
+
+      expect(handled, isFalse, reason: 'Enter must reach the text field');
+      expect(controller.state.edit.isEditing, isFalse);
+
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await waitForAsync(tester);
+      expect(controller.state.filter.columnFilters[1]?.value, 'bob');
+    });
+
+    testWidgets('arrow keys in the filter field do not move the active cell', (
+      tester,
+    ) async {
+      await pumpWithActiveCell(tester);
+      final before = controller.state.selection.activeCellId;
+
+      await tester.tap(nameField);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await waitForAsync(tester);
+
+      expect(controller.state.selection.activeCellId, before);
+    });
+
+    testWidgets('Enter on the focused grid still starts editing', (
+      tester,
+    ) async {
+      await pumpWithActiveCell(tester);
+
+      await tester.tap(find.text('Alice'));
+      await waitForAsync(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await waitForAsync(tester);
+
+      expect(controller.state.edit.isEditing, isTrue);
     });
   });
 

@@ -178,7 +178,7 @@ void main() {
 
       expect(dynamicController.state.displayOrder.length, 0);
 
-      dynamicController.setRows(rows);
+      dynamicController.data.setRows(rows);
       await tester.pumpAndSettle();
 
       expect(dynamicController.state.displayOrder.length, 3);

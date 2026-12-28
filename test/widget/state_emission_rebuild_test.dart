@@ -92,9 +92,9 @@ void main() {
         // A state transition that touches no visible row and no column:
         // totalItems is metadata no cell reads. The grid must re-emit, but
         // nothing the cells depend on has changed.
-        g.controller.setTotalItems(1234);
+        g.controller.data.setTotalItems(1234);
         await tester.pumpAndSettle();
-        g.controller.setTotalItems(4321);
+        g.controller.data.setTotalItems(4321);
         await tester.pumpAndSettle();
 
         expect(
@@ -117,7 +117,7 @@ void main() {
       final g = makeGrid(rowCount: 400);
       addTearDown(g.controller.dispose);
       // Without this the event is a no-op and the test proves nothing.
-      g.controller.setSelectionMode(SelectionMode.multiple);
+      g.controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(wrap(g.controller));
       await tester.pumpAndSettle();
@@ -151,16 +151,16 @@ void main() {
 
       final g = makeGrid(rowCount: 400);
       addTearDown(g.controller.dispose);
-      g.controller.setSelectionMode(SelectionMode.multiple);
+      g.controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(wrap(g.controller));
       await tester.pumpAndSettle();
 
       final before = Map<String, int>.from(g.counts);
 
-      g.controller.setTotalItems(1234);
+      g.controller.data.setTotalItems(1234);
       await tester.pumpAndSettle();
-      g.controller.setTotalItems(4321);
+      g.controller.data.setTotalItems(4321);
       await tester.pumpAndSettle();
 
       expect(

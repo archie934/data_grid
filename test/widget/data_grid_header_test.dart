@@ -835,7 +835,7 @@ void main() {
           initialColumns: columns,
           initialRows: rows,
         );
-        controller.setSelectionMode(SelectionMode.multiple);
+        controller.selection.setSelectionMode(SelectionMode.multiple);
         addTearDown(controller.dispose);
 
         await tester.pumpWidget(

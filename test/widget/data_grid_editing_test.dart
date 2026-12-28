@@ -75,7 +75,7 @@ void main() {
 
       expect(controller.state.edit.isEditing, false);
 
-      controller.startEditCell(1, 1);
+      controller.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
       expect(controller.state.edit.isEditing, true);
@@ -92,12 +92,12 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      controller.startEditCell(1, 1);
+      controller.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
       expect(controller.state.edit.editingValue, 'Alice');
 
-      controller.updateCellEditValue('Alice Updated');
+      controller.editing.updateCellEditValue('Alice Updated');
       await tester.pumpAndSettle();
 
       expect(controller.state.edit.editingValue, 'Alice Updated');
@@ -112,13 +112,13 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      controller.startEditCell(1, 1);
+      controller.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
-      controller.updateCellEditValue('Alice Modified');
+      controller.editing.updateCellEditValue('Alice Modified');
       await tester.pumpAndSettle();
 
-      controller.commitCellEdit();
+      controller.editing.commitCellEdit();
       await tester.pumpAndSettle();
 
       expect(controller.state.edit.isEditing, false);
@@ -136,13 +136,13 @@ void main() {
 
       final originalName = controller.state.rowsById[1]!.name;
 
-      controller.startEditCell(1, 1);
+      controller.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
-      controller.updateCellEditValue('Alice Modified');
+      controller.editing.updateCellEditValue('Alice Modified');
       await tester.pumpAndSettle();
 
-      controller.cancelCellEdit();
+      controller.editing.cancelCellEdit();
       await tester.pumpAndSettle();
 
       expect(controller.state.edit.isEditing, false);
@@ -177,13 +177,13 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      validatedController.startEditCell(1, 1);
+      validatedController.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
-      validatedController.updateCellEditValue('');
+      validatedController.editing.updateCellEditValue('');
       await tester.pumpAndSettle();
 
-      validatedController.commitCellEdit();
+      validatedController.editing.commitCellEdit();
       await tester.pumpAndSettle();
 
       expect(validatedController.state.edit.isEditing, false);
@@ -222,13 +222,13 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      callbackController.startEditCell(1, 1);
+      callbackController.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
-      callbackController.updateCellEditValue('Alice Updated');
+      callbackController.editing.updateCellEditValue('Alice Updated');
       await tester.pumpAndSettle();
 
-      callbackController.commitCellEdit();
+      callbackController.editing.commitCellEdit();
       await tester.pumpAndSettle();
 
       expect(commitCalled, true);
@@ -257,13 +257,13 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      rejectController.startEditCell(1, 1);
+      rejectController.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
-      rejectController.updateCellEditValue('Alice Updated');
+      rejectController.editing.updateCellEditValue('Alice Updated');
       await tester.pumpAndSettle();
 
-      rejectController.commitCellEdit();
+      rejectController.editing.commitCellEdit();
       await tester.pumpAndSettle();
 
       expect(rejectController.state.edit.isEditing, false);
@@ -289,15 +289,15 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      restrictedController.startEditCell(1, 1);
+      restrictedController.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
       expect(restrictedController.state.edit.isEditing, true);
 
-      restrictedController.cancelCellEdit();
+      restrictedController.editing.cancelCellEdit();
       await tester.pumpAndSettle();
 
-      restrictedController.startEditCell(2, 1);
+      restrictedController.editing.startEditCell(2, 1);
       await tester.pumpAndSettle();
 
       expect(restrictedController.state.edit.isEditing, false);
@@ -332,7 +332,7 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      nonEditableController.startEditCell(1, 1);
+      nonEditableController.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
       expect(nonEditableController.state.edit.isEditing, false);
@@ -349,18 +349,18 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      controller.startEditCell(1, 1);
+      controller.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
       expect(controller.state.edit.editingCellId, '1.0_1');
 
-      controller.updateCellEditValue('Alice Updated');
+      controller.editing.updateCellEditValue('Alice Updated');
       await tester.pumpAndSettle();
 
-      controller.commitCellEdit();
+      controller.editing.commitCellEdit();
       await tester.pumpAndSettle();
 
-      controller.startEditCell(2, 2);
+      controller.editing.startEditCell(2, 2);
       await tester.pumpAndSettle();
 
       expect(controller.state.edit.editingCellId, '2.0_2');
@@ -378,7 +378,7 @@ void main() {
 
       expect(controller.state.rowsById[1]!.name, 'Alice');
 
-      controller.updateCell(1, 1, 'Alice Direct Update');
+      controller.data.updateCell(1, 1, 'Alice Direct Update');
       await tester.pumpAndSettle();
 
       expect(controller.state.rowsById[1]!.name, 'Alice Direct Update');
@@ -393,7 +393,7 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      controller.startEditCell(2, 3);
+      controller.editing.startEditCell(2, 3);
       await tester.pumpAndSettle();
 
       expect(controller.state.edit.isCellEditing(2, 3), true);
@@ -410,15 +410,15 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      controller.startEditCell(1, 2);
+      controller.editing.startEditCell(1, 2);
       await tester.pumpAndSettle();
 
       expect(controller.state.edit.editingValue, 25);
 
-      controller.updateCellEditValue(26);
+      controller.editing.updateCellEditValue(26);
       await tester.pumpAndSettle();
 
-      controller.commitCellEdit();
+      controller.editing.commitCellEdit();
       await tester.pumpAndSettle();
 
       expect(controller.state.rowsById[1]!.age, 26);
@@ -435,13 +435,13 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      controller.startEditCell(1, 1);
+      controller.editing.startEditCell(1, 1);
       await tester.pumpAndSettle();
 
-      controller.updateCellEditValue('Alice Modified');
+      controller.editing.updateCellEditValue('Alice Modified');
       await tester.pumpAndSettle();
 
-      controller.startEditCell(2, 1);
+      controller.editing.startEditCell(2, 1);
       await tester.pumpAndSettle();
 
       expect(controller.state.rowsById[1]!.name, 'Alice Modified');

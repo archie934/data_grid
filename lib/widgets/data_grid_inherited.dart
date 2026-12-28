@@ -5,19 +5,10 @@ import 'package:flutter_data_grid/models/data/column.dart';
 import 'package:flutter_data_grid/models/data/grid_display_row.dart';
 import 'package:flutter_data_grid/models/data/row.dart';
 import 'package:flutter_data_grid/models/state/grid_state.dart';
+import 'package:flutter_data_grid/models/state/state_diff.dart';
 
-/// Aspects of grid state that widgets can selectively depend on.
-enum DataGridAspect {
-  columns,
-  data,
-  selection,
-  edit,
-  sort,
-  filter,
-  group,
-  pagination,
-  loading,
-}
+export 'package:flutter_data_grid/models/state/state_diff.dart'
+    show DataGridAspect;
 
 /// Provides the controller and scroll controller. These rarely change,
 /// so widgets depending only on this won't rebuild on state updates.
@@ -56,9 +47,11 @@ class DataGridControllerScope<T extends DataGridRow> extends InheritedWidget {
 }
 
 /// Provides grid state via [InheritedModel] so dependents can subscribe
-/// to specific [DataGridAspect]s and skip rebuilds for unrelated changes.
-class DataGridStateScope<T extends DataGridRow>
-    extends InheritedModel<DataGridAspect> {
+/// to specific aspects and skip rebuilds for unrelated changes.
+///
+/// An aspect is either a [DataGridAspect] or the [GridStateExtension.type]
+/// of a custom extension (see [DataGridContext.dataGridExtension]).
+class DataGridStateScope<T extends DataGridRow> extends InheritedModel<Object> {
   final DataGridState<T> state;
 
   /// Effective columns for the current state, memoized by the caller so the
@@ -99,38 +92,14 @@ class DataGridStateScope<T extends DataGridRow>
   @override
   bool updateShouldNotifyDependent(
     DataGridStateScope<T> oldWidget,
-    Set<DataGridAspect> dependencies,
+    Set<Object> dependencies,
   ) {
+    final previous = oldWidget.state;
     for (final aspect in dependencies) {
-      switch (aspect) {
-        case DataGridAspect.columns:
-          if (state.columns != oldWidget.state.columns ||
-              state.selection.mode != oldWidget.state.selection.mode) {
-            return true;
-          }
-        case DataGridAspect.data:
-          if (state.displayOrder != oldWidget.state.displayOrder ||
-              state.rowsById != oldWidget.state.rowsById) {
-            return true;
-          }
-        case DataGridAspect.selection:
-          if (state.selection != oldWidget.state.selection) return true;
-        case DataGridAspect.edit:
-          if (state.edit != oldWidget.state.edit) return true;
-        case DataGridAspect.sort:
-          if (state.sort != oldWidget.state.sort) return true;
-        case DataGridAspect.filter:
-          if (state.filter != oldWidget.state.filter) return true;
-        case DataGridAspect.group:
-          if (state.group != oldWidget.state.group) return true;
-        case DataGridAspect.pagination:
-          if (state.pagination != oldWidget.state.pagination) return true;
-        case DataGridAspect.loading:
-          if (state.isLoading != oldWidget.state.isLoading ||
-              state.loadingMessage != oldWidget.state.loadingMessage) {
-            return true;
-          }
-      }
+      final changed = aspect is DataGridAspect
+          ? aspectChanged[aspect]!(state, previous)
+          : state.extensions.changedFor(aspect, previous.extensions);
+      if (changed) return true;
     }
     return false;
   }
@@ -209,6 +178,17 @@ extension DataGridContext on BuildContext {
       );
     }
     return scope?.state;
+  }
+
+  /// The custom state [E] from the nearest grid, or null if none is
+  /// registered. Rebuilds only when [E] changes (per
+  /// [GridStateExtension.changedFrom]), not on other state changes.
+  E?
+  dataGridExtension<T extends DataGridRow, E extends GridStateExtension<E>>() {
+    return InheritedModel.inheritFrom<DataGridStateScope<T>>(
+      this,
+      aspect: E,
+    )?.state.ext<E>();
   }
 
   /// Depends on the [DataGridAspect.columns] aspect only.

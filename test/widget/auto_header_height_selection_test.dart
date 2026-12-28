@@ -79,7 +79,7 @@ void main() {
           reason: 'sanity: a one-line header measures to roughly a text line',
         );
 
-        controller.setSelectionMode(SelectionMode.multiple);
+        controller.selection.setSelectionMode(SelectionMode.multiple);
         await tester.pumpAndSettle();
 
         expect(
@@ -93,7 +93,7 @@ void main() {
         );
 
         // And back again.
-        controller.setSelectionMode(SelectionMode.none);
+        controller.selection.setSelectionMode(SelectionMode.none);
         await tester.pumpAndSettle();
         expect(headerHeight(), closeTo(single, 0.5));
       },
@@ -122,7 +122,7 @@ void main() {
           sortDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
-        controller.setSelectionMode(SelectionMode.multiple);
+        controller.selection.setSelectionMode(SelectionMode.multiple);
 
         await tester.pumpWidget(
           MaterialApp(
@@ -195,7 +195,7 @@ void main() {
           tester.getSize(find.byType(DataGridHeaderViewport<_Row>)).height;
 
       expect(headerHeight(), closeTo(56, 0.5));
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
       await tester.pumpAndSettle();
       expect(headerHeight(), closeTo(56, 0.5));
     });

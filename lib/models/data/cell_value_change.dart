@@ -1,6 +1,6 @@
 /// How a cell value was persisted.
 enum CellValueChangeSource {
-  /// Written via [DataGridController.updateCell] or [UpdateCellEvent].
+  /// Written via [GridDataController.updateCell] or [UpdateCellEvent].
   programmatic,
 
   /// Written when an inline edit is committed.

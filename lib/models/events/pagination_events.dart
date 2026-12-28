@@ -4,6 +4,7 @@ import 'package:flutter_data_grid/models/data/row.dart';
 import 'package:flutter_data_grid/models/state/grid_state.dart';
 import 'package:flutter_data_grid/models/events/base_event.dart';
 import 'package:flutter_data_grid/models/events/event_context.dart';
+import 'package:flutter_data_grid/utils/view_pipeline.dart';
 
 /// Navigates to a specific page number.
 class SetPageEvent extends DataGridEvent {
@@ -28,20 +29,13 @@ class SetPageEvent extends DataGridEvent {
 
     final newPagination = paginationState.copyWith(currentPage: validPage);
 
-    final List<double> newDisplayOrder;
-    if (paginationState.serverSide) {
-      newDisplayOrder = currentContextState.displayOrder;
-    } else {
-      final startIndex = newPagination.startIndex(
-        currentContextState.totalItems,
-      );
-      final endIndex = newPagination.endIndex(currentContextState.totalItems);
-      final allIds = currentContextState.rowsById.keys.toList();
-      newDisplayOrder = allIds.sublist(
-        math.min(startIndex, allIds.length),
-        math.min(endIndex, allIds.length),
-      );
-    }
+    final List<double> newDisplayOrder = paginationState.serverSide
+        ? currentContextState.displayOrder
+        : slicePage(
+            currentContextState.rowsById.keys.toList(),
+            newPagination,
+            totalItems: currentContextState.totalItems,
+          );
 
     return currentContextState.copyWith(
       pagination: newPagination,
@@ -69,22 +63,13 @@ class SetPageSizeEvent extends DataGridEvent {
     final currentPage = math.min(paginationState.currentPage, totalPages);
     final adjustedPagination = newPagination.copyWith(currentPage: currentPage);
 
-    final List<double> newDisplayOrder;
-    if (paginationState.serverSide) {
-      newDisplayOrder = currentContextState.displayOrder;
-    } else {
-      final startIndex = adjustedPagination.startIndex(
-        currentContextState.totalItems,
-      );
-      final endIndex = adjustedPagination.endIndex(
-        currentContextState.totalItems,
-      );
-      final allIds = currentContextState.rowsById.keys.toList();
-      newDisplayOrder = allIds.sublist(
-        math.min(startIndex, allIds.length),
-        math.min(endIndex, allIds.length),
-      );
-    }
+    final List<double> newDisplayOrder = paginationState.serverSide
+        ? currentContextState.displayOrder
+        : slicePage(
+            currentContextState.rowsById.keys.toList(),
+            adjustedPagination,
+            totalItems: currentContextState.totalItems,
+          );
 
     return currentContextState.copyWith(
       pagination: adjustedPagination,
@@ -106,20 +91,13 @@ class NextPageEvent extends DataGridEvent {
     final newPage = paginationState.currentPage + 1;
     final newPagination = paginationState.copyWith(currentPage: newPage);
 
-    final List<double> newDisplayOrder;
-    if (paginationState.serverSide) {
-      newDisplayOrder = currentContextState.displayOrder;
-    } else {
-      final startIndex = newPagination.startIndex(
-        currentContextState.totalItems,
-      );
-      final endIndex = newPagination.endIndex(currentContextState.totalItems);
-      final allIds = currentContextState.rowsById.keys.toList();
-      newDisplayOrder = allIds.sublist(
-        math.min(startIndex, allIds.length),
-        math.min(endIndex, allIds.length),
-      );
-    }
+    final List<double> newDisplayOrder = paginationState.serverSide
+        ? currentContextState.displayOrder
+        : slicePage(
+            currentContextState.rowsById.keys.toList(),
+            newPagination,
+            totalItems: currentContextState.totalItems,
+          );
 
     return currentContextState.copyWith(
       pagination: newPagination,
@@ -141,20 +119,13 @@ class PreviousPageEvent extends DataGridEvent {
     final newPage = paginationState.currentPage - 1;
     final newPagination = paginationState.copyWith(currentPage: newPage);
 
-    final List<double> newDisplayOrder;
-    if (paginationState.serverSide) {
-      newDisplayOrder = currentContextState.displayOrder;
-    } else {
-      final startIndex = newPagination.startIndex(
-        currentContextState.totalItems,
-      );
-      final endIndex = newPagination.endIndex(currentContextState.totalItems);
-      final allIds = currentContextState.rowsById.keys.toList();
-      newDisplayOrder = allIds.sublist(
-        math.min(startIndex, allIds.length),
-        math.min(endIndex, allIds.length),
-      );
-    }
+    final List<double> newDisplayOrder = paginationState.serverSide
+        ? currentContextState.displayOrder
+        : slicePage(
+            currentContextState.rowsById.keys.toList(),
+            newPagination,
+            totalItems: currentContextState.totalItems,
+          );
 
     return currentContextState.copyWith(
       pagination: newPagination,
@@ -175,20 +146,13 @@ class FirstPageEvent extends DataGridEvent {
 
     final newPagination = paginationState.copyWith(currentPage: 1);
 
-    final List<double> newDisplayOrder;
-    if (paginationState.serverSide) {
-      newDisplayOrder = currentContextState.displayOrder;
-    } else {
-      final startIndex = newPagination.startIndex(
-        currentContextState.totalItems,
-      );
-      final endIndex = newPagination.endIndex(currentContextState.totalItems);
-      final allIds = currentContextState.rowsById.keys.toList();
-      newDisplayOrder = allIds.sublist(
-        math.min(startIndex, allIds.length),
-        math.min(endIndex, allIds.length),
-      );
-    }
+    final List<double> newDisplayOrder = paginationState.serverSide
+        ? currentContextState.displayOrder
+        : slicePage(
+            currentContextState.rowsById.keys.toList(),
+            newPagination,
+            totalItems: currentContextState.totalItems,
+          );
 
     return currentContextState.copyWith(
       pagination: newPagination,
@@ -213,20 +177,13 @@ class LastPageEvent extends DataGridEvent {
 
     final newPagination = paginationState.copyWith(currentPage: totalPages);
 
-    final List<double> newDisplayOrder;
-    if (paginationState.serverSide) {
-      newDisplayOrder = currentContextState.displayOrder;
-    } else {
-      final startIndex = newPagination.startIndex(
-        currentContextState.totalItems,
-      );
-      final endIndex = newPagination.endIndex(currentContextState.totalItems);
-      final allIds = currentContextState.rowsById.keys.toList();
-      newDisplayOrder = allIds.sublist(
-        math.min(startIndex, allIds.length),
-        math.min(endIndex, allIds.length),
-      );
-    }
+    final List<double> newDisplayOrder = paginationState.serverSide
+        ? currentContextState.displayOrder
+        : slicePage(
+            currentContextState.rowsById.keys.toList(),
+            newPagination,
+            totalItems: currentContextState.totalItems,
+          );
 
     return currentContextState.copyWith(
       pagination: newPagination,
@@ -258,12 +215,7 @@ class EnablePaginationEvent extends DataGridEvent {
       } else {
         final allIds = currentContextState.displayOrder;
         totalItems = allIds.length;
-        final startIndex = newPagination.startIndex(totalItems);
-        final endIndex = newPagination.endIndex(totalItems);
-        newDisplayOrder = allIds.sublist(
-          math.min(startIndex, allIds.length),
-          math.min(endIndex, allIds.length),
-        );
+        newDisplayOrder = slicePage(allIds, newPagination);
       }
     } else {
       final allIds = currentContextState.rowsById.keys.toList();

@@ -61,7 +61,8 @@ class _SortAscendingMenuItem extends PopupMenuItem<void> {
     required int columnId,
     required DataGridController controller,
   }) : super(
-         onTap: () => controller.sortColumn(columnId, SortDirection.ascending),
+         onTap: () =>
+             controller.sorting.sort(columnId, SortDirection.ascending),
          child: const Text('Sort Ascending'),
        );
 }
@@ -71,7 +72,8 @@ class _SortDescendingMenuItem extends PopupMenuItem<void> {
     required int columnId,
     required DataGridController controller,
   }) : super(
-         onTap: () => controller.sortColumn(columnId, SortDirection.descending),
+         onTap: () =>
+             controller.sorting.sort(columnId, SortDirection.descending),
          child: const Text('Sort Descending'),
        );
 }
@@ -81,7 +83,7 @@ class _ClearSortMenuItem extends PopupMenuItem<void> {
     required int columnId,
     required DataGridController controller,
   }) : super(
-         onTap: () => controller.sortColumn(columnId, null),
+         onTap: () => controller.sorting.sort(columnId, null),
          child: const Text('Clear Sort'),
        );
 }
@@ -114,7 +116,7 @@ class _PinColumnMenuItem extends PopupMenuItem<void> {
     required bool isPinned,
     required DataGridController controller,
   }) : super(
-         onTap: () => controller.setColumnPinned(columnId, !isPinned),
+         onTap: () => controller.columns.setColumnPinned(columnId, !isPinned),
          child: Text(isPinned ? 'Unpin Column' : 'Pin Column'),
        );
 }
@@ -124,7 +126,7 @@ class _HideColumnMenuItem extends PopupMenuItem<void> {
     required int columnId,
     required DataGridController controller,
   }) : super(
-         onTap: () => controller.setColumnVisibility(columnId, false),
+         onTap: () => controller.columns.setColumnVisibility(columnId, false),
          child: const Text('Hide Column'),
        );
 }

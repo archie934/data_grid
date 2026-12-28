@@ -10,6 +10,7 @@ import 'package:flutter_data_grid/models/state/grid_state.dart';
 import 'package:flutter_data_grid/widgets/data_grid_inherited.dart';
 import 'package:flutter_data_grid/theme/data_grid_theme.dart';
 import 'package:flutter_data_grid/widgets/cells/cell_scope.dart';
+import 'package:flutter_data_grid/widgets/custom_layout/row_remeasure_scope.dart';
 
 /// Snapshot of the selection/edit state that is specific to one cell.
 /// Used to gate rebuilds: only when THIS cell's derived state changes
@@ -162,7 +163,12 @@ class _DataGridCellState<T extends DataGridRow> extends State<DataGridCell<T>> {
         .distinct()
         .skip(1) // Skip the BehaviorSubject seed — _displayState is already set from controller.state
         .listen((ds) {
-          if (mounted) setState(() => _displayState = ds);
+          if (!mounted) return;
+          final editEnded = _displayState.isEditing && !ds.isEditing;
+          setState(() => _displayState = ds);
+          // The editor is swapped for the (possibly committed) display
+          // content, which may need a different row height.
+          if (editEnded) _requestRowRemeasure();
         });
     // Row-level, not cell-level: a cellValueSetter mutates the row object, and
     // any column's valueAccessor may read what it changed. See
@@ -175,8 +181,15 @@ class _DataGridCellState<T extends DataGridRow> extends State<DataGridCell<T>> {
           if (!mounted) return;
           if (!_shouldRefreshValue(change)) return;
           setState(() {});
+          _requestRowRemeasure();
         });
   }
+
+  /// Asks the grid body to measure this cell's row again (auto row height
+  /// only; a no-op otherwise). Measured rows are laid out tight, so a
+  /// content change can't resize the row by itself. See [RowRemeasureScope].
+  void _requestRowRemeasure() =>
+      RowRemeasureScope.maybeOf(context)?.call(widget.rowId);
 
   /// Whether a mutation of this cell's row changed what this cell renders.
   ///
@@ -265,7 +278,7 @@ class _DataGridCellState<T extends DataGridRow> extends State<DataGridCell<T>> {
         // Commit any in-progress edit before changing cell focus.
         // Safe: _onFocusChange's isCellEditing guard prevents double-commit.
         if (controller.state.edit.isEditing) {
-          controller.commitCellEdit();
+          controller.editing.commitCellEdit();
         }
 
         // Reclaim keyboard focus for the grid on every cell tap.
@@ -278,15 +291,19 @@ class _DataGridCellState<T extends DataGridRow> extends State<DataGridCell<T>> {
             HardwareKeyboard.instance.isControlPressed ||
             HardwareKeyboard.instance.isMetaPressed;
         if (isShift) {
-          controller.shiftSelectCell(widget.rowId, widget.column.id);
+          controller.selection.shiftSelectCell(widget.rowId, widget.column.id);
         } else if (isCtrl) {
-          controller.toggleCellInSelection(widget.rowId, widget.column.id);
+          controller.selection.toggleCellInSelection(
+            widget.rowId,
+            widget.column.id,
+          );
         } else {
-          controller.focusCell(widget.rowId, widget.column.id);
+          controller.selection.focusCell(widget.rowId, widget.column.id);
         }
       },
       onDoubleTap: widget.column.editable
-          ? () => controller.startEditCell(widget.rowId, widget.column.id)
+          ? () =>
+                controller.editing.startEditCell(widget.rowId, widget.column.id)
           : null,
       child: CellScope<T>(
         row: widget.row,
@@ -302,6 +319,42 @@ class _DataGridCellState<T extends DataGridRow> extends State<DataGridCell<T>> {
   }
 }
 
+/// A cell's content alone, for measuring its height off screen (see
+/// `OffstageRowMeasurer`). Lays out exactly like [DataGridCell]'s display
+/// state, since the decoration and gesture detector it leaves out don't
+/// change the size. It skips everything that only matters on screen: the
+/// stream subscriptions, gestures and decoration. Hundreds of these are
+/// built and dropped per second while measuring ahead, so that's most of
+/// the cost of a full [DataGridCell]. Internal; not exported.
+class DataGridMeasureCell<T extends DataGridRow> extends StatelessWidget {
+  const DataGridMeasureCell({
+    super.key,
+    required this.row,
+    required this.rowId,
+    required this.column,
+    required this.rowIndex,
+    required this.controller,
+  });
+
+  final T row;
+  final double rowId;
+  final DataGridColumn<T> column;
+  final int rowIndex;
+  final DataGridController<T> controller;
+
+  @override
+  Widget build(BuildContext context) => CellScope<T>(
+    row: row,
+    column: column,
+    rowIndex: rowIndex,
+    isSelected: controller.state.selection.isRowSelected(rowId),
+    isPinned: column.pinned,
+    value: column.valueAccessor?.call(row),
+    controller: controller,
+    child: column.cellWidget ?? _DefaultTextCell<T>(),
+  );
+}
+
 /// Built-in cell content for columns without a [DataGridColumn.cellWidget].
 /// Created once per cell and stored in [_DataGridCellState], so the same
 /// instance is reused across every rebuild. Reads display data from [CellScope].
@@ -312,6 +365,7 @@ class _DefaultTextCell<T extends DataGridRow> extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = CellScope.of<T>(context);
     final theme = DataGridTheme.of(context);
+    final text = scope.value?.toString() ?? '';
 
     return Padding(
       padding: theme.padding.cellPadding,
@@ -324,10 +378,13 @@ class _DefaultTextCell<T extends DataGridRow> extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         heightFactor: 1.0,
-        child: Text(
-          scope.value?.toString() ?? '',
-          overflow: TextOverflow.ellipsis,
-        ),
+        // Auto row height: wrap, so the row grows to fit the text (rows
+        // taller than AutoRowHeight.maxHeight clip). Fixed height: one line
+        // with an ellipsis. With no maxLines, `ellipsis` also forces a single
+        // line, so the two modes can't share one Text configuration.
+        child: RowRemeasureScope.isAutoHeight(context)
+            ? Text(text, softWrap: true, overflow: TextOverflow.clip)
+            : Text(text, overflow: TextOverflow.ellipsis),
       ),
     );
   }
@@ -401,8 +458,8 @@ class _EditingCellState<T extends DataGridRow> extends State<_EditingCell<T>> {
     if (controller != null &&
         !_focusNode.hasFocus &&
         controller.state.edit.isCellEditing(widget.rowId, widget.column.id)) {
-      controller.updateCellEditValue(_editController.text);
-      controller.commitCellEdit();
+      controller.editing.updateCellEditValue(_editController.text);
+      controller.editing.commitCellEdit();
     }
   }
 
@@ -470,8 +527,8 @@ class _CellEditorState<T extends DataGridRow> extends State<_CellEditor<T>> {
   }
 
   void _commitEdit(DataGridController<T> controller) {
-    controller.updateCellEditValue(widget.editController.text);
-    controller.commitCellEdit();
+    controller.editing.updateCellEditValue(widget.editController.text);
+    controller.editing.commitCellEdit();
   }
 
   @override
@@ -483,7 +540,7 @@ class _CellEditorState<T extends DataGridRow> extends State<_CellEditor<T>> {
       return widget.column.cellEditorBuilder!(
         context,
         widget.value,
-        (newValue) => controller.updateCellEditValue(newValue),
+        (newValue) => controller.editing.updateCellEditValue(newValue),
       );
     }
 
@@ -491,7 +548,7 @@ class _CellEditorState<T extends DataGridRow> extends State<_CellEditor<T>> {
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent &&
             event.logicalKey == LogicalKeyboardKey.escape) {
-          controller.cancelCellEdit();
+          controller.editing.cancelCellEdit();
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
@@ -505,7 +562,7 @@ class _CellEditorState<T extends DataGridRow> extends State<_CellEditor<T>> {
           contentPadding: theme.padding.editorPadding,
           isDense: true,
         ),
-        onChanged: (text) => controller.updateCellEditValue(text),
+        onChanged: (text) => controller.editing.updateCellEditValue(text),
         onSubmitted: (_) => _commitEdit(controller),
       ),
     );

@@ -176,12 +176,15 @@ class _HeaderCellWrapper<T extends DataGridRow> extends StatefulWidget {
 class _HeaderCellWrapperState<T extends DataGridRow>
     extends State<_HeaderCellWrapper<T>> {
   void _handleSort(SortDirection? direction) {
-    context.dataGridController<T>()!.sortColumn(widget.column.id, direction);
+    context.dataGridController<T>()!.sorting.sort(widget.column.id, direction);
   }
 
   /// newWidth is already clamped by the cell — just dispatch the event.
   void _handleResize(double newWidth) {
-    context.dataGridController<T>()!.resizeColumn(widget.column.id, newWidth);
+    context.dataGridController<T>()!.columns.resizeColumn(
+      widget.column.id,
+      newWidth,
+    );
   }
 
   void _handleSecondaryTap(TapDownDetails details) {

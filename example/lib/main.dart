@@ -30,7 +30,7 @@ class _MainAppState extends State<MainApp> {
 
   bool _paginationEnabled = true;
   bool _serverSidePagination = false;
-  bool _autoHeightEnabled = true;
+  bool _autoHeightEnabled = false;
   int _lastPage = 1;
 
   @override
@@ -54,7 +54,7 @@ class _MainAppState extends State<MainApp> {
       interceptors: [const LoggingInterceptor()],
     );
 
-    controller.enablePagination(true);
+    controller.paging.enable(true);
     _setupPageListener();
   }
 
@@ -71,8 +71,8 @@ class _MainAppState extends State<MainApp> {
     _lastPage = page;
     final totalItems = controller.state.totalItems;
     final rows = await _loadPage(page, controller.state.pagination.pageSize);
-    controller.setRows(rows);
-    controller.setTotalItems(totalItems);
+    controller.data.setRows(rows);
+    controller.data.setTotalItems(totalItems);
   }
 
   Future<List<ProductRow>> _loadPage(int page, int pageSize) async {
@@ -94,25 +94,25 @@ class _MainAppState extends State<MainApp> {
     return _allRows.length;
   }
 
-  void _deleteRow(double rowId) => controller.deleteRow(rowId);
+  void _deleteRow(double rowId) => controller.data.deleteRow(rowId);
 
   void _togglePagination(bool value) {
     setState(() => _paginationEnabled = value);
-    controller.enablePagination(value);
+    controller.paging.enable(value);
   }
 
   Future<void> _toggleServerSide(bool value) async {
     setState(() => _serverSidePagination = value);
-    controller.setServerSidePagination(value);
+    controller.paging.setServerSide(value);
 
     if (value) {
       _lastPage = 1;
       final totalCount = await _getTotalCount();
       final rows = await _loadPage(1, controller.state.pagination.pageSize);
-      controller.setRows(rows);
-      controller.setTotalItems(totalCount);
+      controller.data.setRows(rows);
+      controller.data.setTotalItems(totalCount);
     } else {
-      controller.setRows(_allRows);
+      controller.data.setRows(_allRows);
     }
   }
 
@@ -165,7 +165,7 @@ class _MainAppState extends State<MainApp> {
 
   Widget _buildToolbar() {
     return StreamBuilder<SelectionMode>(
-      stream: controller.selection$.map((s) => s.mode),
+      stream: controller.selection.state$.map((s) => s.mode),
       initialData: controller.state.selection.mode,
       builder: (context, snapshot) {
         return Row(
@@ -193,7 +193,7 @@ class _MainAppState extends State<MainApp> {
         ButtonSegment(value: SelectionMode.multiple, label: Text('Multi')),
       ],
       selected: {mode},
-      onSelectionChanged: (s) => controller.setSelectionMode(s.first),
+      onSelectionChanged: (s) => controller.selection.setSelectionMode(s.first),
     );
   }
 

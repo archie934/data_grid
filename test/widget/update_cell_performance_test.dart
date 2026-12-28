@@ -32,7 +32,7 @@ void main() {
 
       final stateBefore = controller.state;
       final rowBefore = controller.state.rowsById[42]!;
-      controller.updateCell(42, 1, 'Updated');
+      controller.data.updateCell(42, 1, 'Updated');
       await Future<void>.delayed(Duration.zero);
       expect(identical(controller.state, stateBefore), isTrue);
       expect(identical(controller.state.rowsById[42], rowBefore), isTrue);
@@ -57,7 +57,7 @@ void main() {
       addTearDown(controller.dispose);
 
       final stateBefore = controller.state;
-      controller.updateRow(1, PerfTestRow(id: 1, name: 'Alice Updated'));
+      controller.data.updateRow(1, PerfTestRow(id: 1, name: 'Alice Updated'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(identical(controller.state, stateBefore), isFalse);
     });

@@ -77,7 +77,7 @@ void main() {
           initialRows: rows,
         );
         addTearDown(controller.dispose);
-        controller.setSelectionMode(SelectionMode.multiple);
+        controller.selection.setSelectionMode(SelectionMode.multiple);
 
         await tester.pumpWidget(
           MaterialApp(
@@ -139,7 +139,7 @@ void main() {
         initialRows: rows,
       );
       addTearDown(controller.dispose);
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -225,7 +225,7 @@ void main() {
       nameCalls = 0;
       valueCalls = 0;
 
-      controller.updateCell(3, 1, 'Row 3 updated');
+      controller.data.updateCell(3, 1, 'Row 3 updated');
       await waitForAsync(tester);
 
       expect(find.text('Row 3 updated'), findsOneWidget);

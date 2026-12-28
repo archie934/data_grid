@@ -323,7 +323,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        controller.setGroupedColumns([1, 3]);
+        controller.grouping.setGroupedColumns([1, 3]);
         await tester.pumpAndSettle();
 
         // Fruit has 3 rows but 2 subgroups; Vegetable has 2 subgroups.
@@ -362,8 +362,8 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.setGroupedColumns([1, 3]);
-      controller.expandAllGroups();
+      controller.grouping.setGroupedColumns([1, 3]);
+      controller.grouping.expandAll();
       await tester.pump();
 
       // Visual order: 1, 5, 3, 2, 4.
@@ -412,8 +412,8 @@ void main() {
     testWidgets('replace: true makes the column the only grouping level', (
       tester,
     ) async {
-      controller.groupByColumn(1);
-      controller.groupByColumn(2, replace: true);
+      controller.grouping.groupByColumn(1);
+      controller.grouping.groupByColumn(2, replace: true);
       await tester.pump();
       expect(controller.state.group.groupedColumnIds, [2]);
     });
@@ -421,14 +421,14 @@ void main() {
     testWidgets(
       'ungrouping an outer level promotes deeper levels and prunes its keys',
       (tester) async {
-        controller.setGroupedColumns([1, 2]);
+        controller.grouping.setGroupedColumns([1, 2]);
         await tester.pump();
-        controller.toggleGroupExpansion('1:Fruit');
-        controller.toggleGroupExpansion('1:Fruit${_sep}2:Apple');
-        controller.toggleGroupExpansion('2:Apple');
+        controller.grouping.toggleExpansion('1:Fruit');
+        controller.grouping.toggleExpansion('1:Fruit${_sep}2:Apple');
+        controller.grouping.toggleExpansion('2:Apple');
         await tester.pump();
 
-        controller.ungroupColumn(1);
+        controller.grouping.ungroupColumn(1);
         await tester.pump();
 
         expect(controller.state.group.groupedColumnIds, [2]);
@@ -439,16 +439,16 @@ void main() {
     testWidgets('setGroupedColumns reorders levels and resets expansion', (
       tester,
     ) async {
-      controller.setGroupedColumns([1, 2]);
-      controller.toggleGroupExpansion('1:Fruit');
+      controller.grouping.setGroupedColumns([1, 2]);
+      controller.grouping.toggleExpansion('1:Fruit');
       await tester.pump();
 
-      controller.setGroupedColumns([2, 1]);
+      controller.grouping.setGroupedColumns([2, 1]);
       await tester.pump();
       expect(controller.state.group.groupedColumnIds, [2, 1]);
       expect(controller.state.group.expandedGroups, isEmpty);
 
-      controller.setGroupedColumns([]);
+      controller.grouping.setGroupedColumns([]);
       await tester.pump();
       expect(controller.state.group.hasGroups, false);
     });
@@ -456,8 +456,8 @@ void main() {
     testWidgets('expandAllGroups expands every level; collapseAll resets', (
       tester,
     ) async {
-      controller.setGroupedColumns([1, 2]);
-      controller.expandAllGroups();
+      controller.grouping.setGroupedColumns([1, 2]);
+      controller.grouping.expandAll();
       await tester.pump();
 
       final expanded = controller.state.group.expandedGroups;
@@ -465,7 +465,7 @@ void main() {
       expect(expanded.values.every((v) => v), true);
       expect(expanded['1:Vegetable${_sep}2:Pea'], true);
 
-      controller.collapseAllGroups();
+      controller.grouping.collapseAll();
       await tester.pump();
       expect(controller.state.group.expandedGroups, isEmpty);
     });
@@ -765,7 +765,7 @@ void main() {
           sortDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
-        controller.setSelectionMode(SelectionMode.multiple);
+        controller.selection.setSelectionMode(SelectionMode.multiple);
 
         await tester.pumpWidget(
           MaterialApp(

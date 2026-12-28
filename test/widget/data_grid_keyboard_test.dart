@@ -52,7 +52,7 @@ void main() {
         initialRows: rows,
         sortDebounce: Duration.zero,
       );
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
     });
 
     tearDown(() {
@@ -187,7 +187,7 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
       await tester.pumpAndSettle();
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -201,7 +201,7 @@ void main() {
     testWidgets('keyboard navigation works with SelectionMode.none disabled', (
       tester,
     ) async {
-      controller.setSelectionMode(SelectionMode.none);
+      controller.selection.setSelectionMode(SelectionMode.none);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -268,7 +268,7 @@ void main() {
       editableController.addEvent(SelectRowEvent(rowId: 2));
       await tester.pumpAndSettle();
 
-      editableController.startEditCell(2, 1);
+      editableController.editing.startEditCell(2, 1);
       await tester.pumpAndSettle();
 
       expect(editableController.state.edit.isEditing, true);
@@ -340,7 +340,7 @@ void main() {
     testWidgets('keyboard navigation updates selection in multiple mode', (
       tester,
     ) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -439,7 +439,7 @@ void main() {
     });
 
     testWidgets('escape clears multiple selections', (tester) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(

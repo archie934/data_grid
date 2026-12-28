@@ -29,7 +29,7 @@ class DataGridCheckboxCell<T extends DataGridRow> extends StatelessWidget {
         .isRowSelected(rowId);
 
     return GestureDetector(
-      onTap: () => controller.selectRow(rowId, multiSelect: true),
+      onTap: () => controller.selection.selectRow(rowId, multiSelect: true),
       child: DecoratedBox(
         decoration: theme.cellDecorations.forCheckbox(
           isEven: rowIndex % 2 == 0,
@@ -44,7 +44,7 @@ class DataGridCheckboxCell<T extends DataGridRow> extends StatelessWidget {
             child: Checkbox(
               value: isSelected,
               onChanged: (value) =>
-                  controller.selectRow(rowId, multiSelect: true),
+                  controller.selection.selectRow(rowId, multiSelect: true),
             ),
           ),
         ),
@@ -76,7 +76,7 @@ class _DataGridCheckboxHeaderCellState<T extends DataGridRow>
     return StreamBuilder<_CheckboxHeaderState>(
       stream: Rx.combineLatest2(
         controller.renderedRowIds$,
-        controller.selection$,
+        controller.selection.state$,
         (Set<double> renderedRowIds, selection) {
           final allVisibleSelected =
               renderedRowIds.isNotEmpty &&
@@ -104,9 +104,9 @@ class _DataGridCheckboxHeaderCellState<T extends DataGridRow>
           checked: headerState.allVisibleSelected,
           onTap: () {
             if (headerState.allVisibleSelected || headerState.someSelected) {
-              controller.clearSelection();
+              controller.selection.clearSelection();
             } else {
-              controller.selectAllRows(
+              controller.selection.selectAllRows(
                 rowIds: headerState.visibleRowIds.isEmpty
                     ? null
                     : headerState.visibleRowIds,
@@ -135,9 +135,9 @@ class _DataGridCheckboxHeaderCellState<T extends DataGridRow>
                 onChanged: (value) {
                   if (headerState.allVisibleSelected ||
                       headerState.someSelected) {
-                    controller.clearSelection();
+                    controller.selection.clearSelection();
                   } else {
-                    controller.selectAllRows(
+                    controller.selection.selectAllRows(
                       rowIds: headerState.visibleRowIds.isEmpty
                           ? null
                           : headerState.visibleRowIds,

@@ -74,7 +74,7 @@ void main() {
 
       expect(emptyController.state.displayOrder.length, 0);
 
-      emptyController.setRows(rows);
+      emptyController.data.setRows(rows);
       await tester.pumpAndSettle();
 
       expect(emptyController.state.displayOrder.length, 3);
@@ -97,7 +97,7 @@ void main() {
       expect(controller.state.displayOrder.length, 3);
 
       final newRow = TestRow(id: 4, name: 'David', value: 400);
-      controller.insertRow(newRow);
+      controller.data.insertRow(newRow);
       await waitForAsync(tester);
 
       expect(controller.state.displayOrder.length, 4);
@@ -116,7 +116,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final newRow = TestRow(id: 4, name: 'David', value: 400);
-      controller.insertRow(newRow, position: 1);
+      controller.data.insertRow(newRow, position: 1);
       await waitForAsync(tester);
 
       expect(controller.state.displayOrder.length, 4);
@@ -139,7 +139,7 @@ void main() {
         TestRow(id: 6, name: 'Frank', value: 600),
       ];
 
-      controller.insertRows(newRows);
+      controller.data.insertRows(newRows);
       await waitForAsync(tester);
 
       expect(controller.state.displayOrder.length, 6);
@@ -160,7 +160,7 @@ void main() {
       expect(controller.state.displayOrder.length, 3);
       expect(controller.state.rowsById.containsKey(2), true);
 
-      controller.deleteRow(2);
+      controller.data.deleteRow(2);
       await tester.pumpAndSettle();
 
       expect(controller.state.displayOrder.length, 2);
@@ -179,7 +179,7 @@ void main() {
 
       expect(controller.state.displayOrder.length, 3);
 
-      controller.deleteRows({1, 3});
+      controller.data.deleteRows({1, 3});
       await tester.pumpAndSettle();
 
       expect(controller.state.displayOrder.length, 1);
@@ -201,7 +201,7 @@ void main() {
       expect(controller.state.rowsById[1]!.value, 100);
 
       final updatedRow = TestRow(id: 1, name: 'Alice Updated', value: 150);
-      controller.updateRow(1, updatedRow);
+      controller.data.updateRow(1, updatedRow);
       await waitForAsync(tester);
 
       expect(controller.state.rowsById[1]!.name, 'Alice Updated');
@@ -221,7 +221,7 @@ void main() {
 
       final stateBefore = controller.state;
       final rowBefore = controller.state.rowsById[1]!;
-      controller.updateCell(1, 1, 'Alice Modified');
+      controller.data.updateCell(1, 1, 'Alice Modified');
       await tester.pumpAndSettle();
 
       expect(identical(controller.state, stateBefore), isTrue);
@@ -245,7 +245,7 @@ void main() {
         TestRow(id: 11, name: 'New2', value: 1100),
       ];
 
-      controller.setRows(newRows);
+      controller.data.setRows(newRows);
       await waitForAsync(tester);
 
       expect(controller.state.displayOrder.length, 2);
@@ -270,7 +270,7 @@ void main() {
       expect(controller.state.visibleRows[0].name, 'Alice');
 
       final newRow = TestRow(id: 4, name: 'Aaron', value: 400);
-      controller.insertRow(newRow);
+      controller.data.insertRow(newRow);
       await waitForAsync(tester);
 
       expect(controller.state.visibleRows[0].name, 'Aaron');
@@ -296,7 +296,7 @@ void main() {
       expect(controller.state.displayOrder.length, 2);
 
       final newRow = TestRow(id: 4, name: 'David', value: 400);
-      controller.insertRow(newRow);
+      controller.data.insertRow(newRow);
       await waitForAsync(tester);
 
       expect(controller.state.displayOrder.length, 3);
@@ -314,7 +314,7 @@ void main() {
       expect(controller.state.displayOrder.length, 3);
 
       final duplicateRow = TestRow(id: 1, name: 'Alice Duplicate', value: 999);
-      controller.insertRow(duplicateRow);
+      controller.data.insertRow(duplicateRow);
       await waitForAsync(tester);
 
       expect(controller.state.displayOrder.length, 3);
@@ -332,7 +332,7 @@ void main() {
 
       expect(controller.state.displayOrder.length, 3);
 
-      controller.deleteRow(999);
+      controller.data.deleteRow(999);
       await tester.pumpAndSettle();
 
       expect(controller.state.displayOrder.length, 3);
@@ -348,7 +348,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final newRow = TestRow(id: 999, name: 'NonExistent', value: 999);
-      controller.updateRow(999, newRow);
+      controller.data.updateRow(999, newRow);
       await tester.pumpAndSettle();
 
       expect(controller.state.rowsById.containsKey(999), false);
@@ -362,13 +362,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      controller.deleteRow(2);
+      controller.data.deleteRow(2);
       await waitForAsync(tester);
 
-      controller.insertRow(TestRow(id: 4, name: 'David', value: 400));
+      controller.data.insertRow(TestRow(id: 4, name: 'David', value: 400));
       await waitForAsync(tester);
 
-      controller.updateCell(1, 1, 'Alice Updated');
+      controller.data.updateCell(1, 1, 'Alice Updated');
       await waitForAsync(tester);
 
       expect(controller.state.displayOrder.length, 3);
@@ -409,7 +409,7 @@ void main() {
         ),
       ];
 
-      controller.setColumns(newColumns);
+      controller.columns.setColumns(newColumns);
       await tester.pumpAndSettle();
 
       expect(controller.state.columns.length, 3);
@@ -428,12 +428,12 @@ void main() {
       expect(find.text('Alice'), findsOneWidget);
       expect(find.text('David'), findsNothing);
 
-      controller.insertRow(TestRow(id: 4, name: 'David', value: 400));
+      controller.data.insertRow(TestRow(id: 4, name: 'David', value: 400));
       await waitForAsync(tester);
 
       expect(find.text('David'), findsOneWidget);
 
-      controller.deleteRow(1);
+      controller.data.deleteRow(1);
       await waitForAsync(tester);
 
       expect(find.text('Alice'), findsNothing);

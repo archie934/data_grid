@@ -85,10 +85,10 @@ class _FilterCell<T extends DataGridRow> extends StatelessWidget {
             ? Border(bottom: theme.borders.filterBorder.bottom)
             : null,
         onChange: (operator, value) {
-          controller.filterColumn(column.id, operator, value);
+          controller.filtering.filter(column.id, operator, value);
         },
         onClear: () {
-          controller.clearFilter(columnId: column.id);
+          controller.filtering.clear(columnId: column.id);
         },
         child: effectiveWidget,
       );

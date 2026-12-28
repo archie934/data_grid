@@ -52,7 +52,7 @@ void main() {
     });
 
     testWidgets('SelectionMode.none prevents selection', (tester) async {
-      controller.setSelectionMode(SelectionMode.none);
+      controller.selection.setSelectionMode(SelectionMode.none);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -74,7 +74,7 @@ void main() {
     testWidgets('SelectionMode.multiple allows single row select behavior', (
       tester,
     ) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -103,7 +103,7 @@ void main() {
     testWidgets('SelectionMode.multiple allows multi-row selection', (
       tester,
     ) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -134,7 +134,7 @@ void main() {
     });
 
     testWidgets('selection column appears in multiple mode', (tester) async {
-      controller.setSelectionMode(SelectionMode.none);
+      controller.selection.setSelectionMode(SelectionMode.none);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -146,7 +146,7 @@ void main() {
 
       expect(controller.state.effectiveColumns.length, 2);
 
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
       await tester.pumpAndSettle();
 
       expect(controller.state.effectiveColumns.length, 3);
@@ -154,7 +154,7 @@ void main() {
     });
 
     testWidgets('clear selection removes all selections', (tester) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -179,7 +179,7 @@ void main() {
     });
 
     testWidgets('select all visible rows', (tester) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -201,7 +201,7 @@ void main() {
     });
 
     testWidgets('toggle selection in multiple mode', (tester) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -223,7 +223,7 @@ void main() {
     });
 
     testWidgets('toggle selection in multi mode', (tester) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -246,7 +246,7 @@ void main() {
     });
 
     testWidgets('focused row updates on selection', (tester) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -268,7 +268,7 @@ void main() {
     });
 
     testWidgets('select rows range', (tester) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -300,12 +300,12 @@ void main() {
 
       expect(controller.state.selection.mode, SelectionMode.none);
 
-      controller.enableMultiSelect(true);
+      controller.selection.enableMultiSelect(true);
       await tester.pumpAndSettle();
 
       expect(controller.state.selection.mode, SelectionMode.multiple);
 
-      controller.enableMultiSelect(false);
+      controller.selection.enableMultiSelect(false);
       await tester.pumpAndSettle();
 
       expect(controller.state.selection.mode, SelectionMode.none);
@@ -322,7 +322,7 @@ void main() {
 
       expect(controller.state.selection.mode, SelectionMode.none);
 
-      controller.disableSelection();
+      controller.selection.disableSelection();
       await tester.pumpAndSettle();
 
       expect(controller.state.selection.mode, SelectionMode.none);
@@ -331,7 +331,7 @@ void main() {
     testWidgets('changing selection mode clears existing selections', (
       tester,
     ) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -347,7 +347,7 @@ void main() {
 
       expect(controller.state.selection.selectedRowIds.length, 2);
 
-      controller.setSelectionMode(SelectionMode.none);
+      controller.selection.setSelectionMode(SelectionMode.none);
       await tester.pumpAndSettle();
 
       expect(controller.state.selection.selectedRowIds.length, 0);
@@ -359,7 +359,7 @@ void main() {
         initialRows: rows,
         canSelectRow: (rowId) => rowId != 2,
       );
-      restrictedController.setSelectionMode(SelectionMode.multiple);
+      restrictedController.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -385,7 +385,7 @@ void main() {
     });
 
     testWidgets('selection persists through data updates', (tester) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -401,7 +401,7 @@ void main() {
 
       expect(controller.state.selection.selectedRowIds.length, 2);
 
-      controller.updateRow(
+      controller.data.updateRow(
         1,
         TestRow(id: 1, name: 'Alice Updated', value: 150),
       );
@@ -414,7 +414,7 @@ void main() {
     testWidgets('deleting selected row removes it from selection', (
       tester,
     ) async {
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -430,7 +430,7 @@ void main() {
 
       expect(controller.state.selection.selectedRowIds.length, 2);
 
-      controller.deleteRow(1);
+      controller.data.deleteRow(1);
       await tester.pumpAndSettle();
 
       expect(controller.state.selection.selectedRowIds.length, 1);

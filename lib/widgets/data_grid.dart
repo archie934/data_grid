@@ -13,6 +13,7 @@ import 'package:flutter_data_grid/models/data/grid_display_row.dart';
 import 'package:flutter_data_grid/models/data/row.dart';
 import 'package:flutter_data_grid/models/enums/selection_mode.dart';
 import 'package:flutter_data_grid/models/state/grid_state.dart';
+import 'package:flutter_data_grid/models/state/state_diff.dart';
 import 'package:flutter_data_grid/models/events/grid_events.dart';
 import 'package:flutter_data_grid/utils/grid_display_rows.dart';
 import 'package:flutter_data_grid/widgets/data_grid_header.dart';
@@ -55,7 +56,8 @@ class DataGrid<T extends DataGridRow> extends StatefulWidget {
   final double? rowHeight;
 
   /// Opts rows into content-measured height instead of the fixed [rowHeight]
-  /// scalar. See [AutoRowHeight] for details and limitations.
+  /// scalar. **Experimental**: see [AutoRowHeight] for details and
+  /// limitations.
   final AutoRowHeight? autoRowHeight;
 
   /// Opts the header row into content-measured height instead of the fixed
@@ -224,23 +226,10 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
   /// three are replaced wholesale on a real change and never mutated in place,
   /// so identity decides them correctly and in constant time; the small
   /// sub-states keep value equality.
-  bool _stateUnchanged(DataGridState<T> a, DataGridState<T> b) {
-    if (identical(a, b)) return true;
-    // `==` on these three is a source-identity check (see _syncStateViews),
-    // not the O(n) deep compare Freezed's own `==` would do.
-    return a.columns == b.columns &&
-        a.rowsById == b.rowsById &&
-        a.displayOrder == b.displayOrder &&
-        a.selection == b.selection &&
-        a.sort == b.sort &&
-        a.filter == b.filter &&
-        a.group == b.group &&
-        a.edit == b.edit &&
-        a.pagination == b.pagination &&
-        a.totalItems == b.totalItems &&
-        a.isLoading == b.isLoading &&
-        a.loadingMessage == b.loadingMessage;
-  }
+  // Defined once in state_diff.dart, shared with DataGridStateScope. Never
+  // Freezed's generated `==`, which deep-compares every row.
+  bool _stateUnchanged(DataGridState<T> a, DataGridState<T> b) =>
+      !stateObservablyChanged(a, b);
 
   // -- Auto row height ---------------------------------------------------
   RowHeightDelegate? _rowHeightDelegate;
@@ -250,6 +239,19 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
   List<double>? _lastDisplayOrderRef;
   GroupState? _lastGroupStateRef;
   Map<double, T>? _lastRowsByIdRef;
+
+  /// Visible column widths by id at the last auto-height build. Wrapped cell
+  /// content depends on its width, so a change re-measures every row.
+  List<DataGridColumn<T>>? _lastWidthColumnsRef;
+  Map<int, double>? _lastColumnWidths;
+  Timer? _widthRemeasureTimer;
+
+  /// How long column widths must stay unchanged before rows are re-measured.
+  /// A resize drag changes the width every frame; re-measuring on each one
+  /// lays the visible rows out loose (cells at their natural size, gaps
+  /// showing) and then tight on alternate frames, which flickers and costs
+  /// two full layouts of the viewport per frame.
+  static const _widthRemeasureDelay = Duration(milliseconds: 150);
 
   // -- Auto header height --------------------------------------------------
   double _headerHeight = 48.0;
@@ -296,9 +298,22 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
         });
   }
 
+  /// The state stream the body builds from. Created once per controller: a
+  /// new stream instance on every build would make the [StreamBuilder]
+  /// resubscribe on any rebuild of this widget, re-delivering the current
+  /// state one debounce later and building the grid twice.
+  late Stream<DataGridState<T>> _stateStream = _createStateStream();
+
+  Stream<DataGridState<T>> _createStateStream() => widget.controller.state$
+      .debounceTime(const Duration(milliseconds: 10))
+      .distinct(_stateUnchanged);
+
   @override
   void didUpdateWidget(covariant DataGrid<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(widget.controller, oldWidget.controller)) {
+      _stateStream = _createStateStream();
+    }
     if (!identical(widget.theme, oldWidget.theme)) {
       _themeData = widget.theme ?? DataGridThemeData.defaultTheme();
     }
@@ -334,6 +349,43 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
     _lastDisplayOrderRef = null;
     _lastGroupStateRef = null;
     _lastRowsByIdRef = null;
+    _lastWidthColumnsRef = null;
+    _lastColumnWidths = null;
+    _widthRemeasureTimer?.cancel();
+    _widthRemeasureTimer = null;
+  }
+
+  /// Schedules a re-measure of every row when a visible column's width
+  /// changed, or a column was shown or hidden, since the last call. Reorders
+  /// and pinning don't change any cell's width, so they don't count. The
+  /// column list only changes identity on a column update, so steady-state
+  /// builds return after one identity check.
+  ///
+  /// The re-measure waits for [_widthRemeasureDelay] without further width
+  /// changes, so a resize drag re-measures once, after it ends. Until then
+  /// rows keep their heights and are laid out tight as usual.
+  void _invalidateRowHeightsOnWidthChange(
+    RowHeightDelegate delegate,
+    List<DataGridColumn<T>> columns,
+  ) {
+    if (identical(_lastWidthColumnsRef, columns)) return;
+    _lastWidthColumnsRef = columns;
+    final widths = <int, double>{
+      for (final c in columns)
+        if (c.visible) c.id: c.width,
+    };
+    final previous = _lastColumnWidths;
+    _lastColumnWidths = widths;
+    if (previous == null || mapEquals(previous, widths)) return;
+    _widthRemeasureTimer?.cancel();
+    _widthRemeasureTimer = Timer(_widthRemeasureDelay, () {
+      _widthRemeasureTimer = null;
+      if (!mounted || !identical(_rowHeightDelegate, delegate)) return;
+      delegate.invalidateAll();
+      // Nothing else changed, so the quadrants need a new AutoRowMetrics
+      // (generation) to relayout and measure the visible rows.
+      setState(() => _rowHeightGeneration++);
+    });
   }
 
   @override
@@ -343,6 +395,7 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
     }
     _activeCellSubscription?.cancel();
     _editSubscription?.cancel();
+    _widthRemeasureTimer?.cancel();
     _gridFocusNode.dispose();
     if (widget.scrollController == null) {
       _scrollController.dispose();
@@ -430,8 +483,15 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
     }
   }
 
-  KeyEventResult _handleKeyEvent(KeyEvent event) {
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
+
+    // Grid shortcuts apply only while the grid itself holds focus. Events
+    // bubbling up from a focused descendant — a filter field, a custom
+    // header/filter widget, a button — belong to that widget: handling them
+    // here would swallow Enter before a TextField can submit, and steal
+    // arrows/Ctrl+A/Ctrl+C/Escape from text editing.
+    if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
 
     if (widget.controller.state.edit.isEditing) {
       return KeyEventResult.ignored;
@@ -443,27 +503,39 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
         HardwareKeyboard.instance.isMetaPressed;
 
     if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-      widget.controller.navigateCell(CellNavDirection.up, extend: isShift);
+      widget.controller.selection.navigateCell(
+        CellNavDirection.up,
+        extend: isShift,
+      );
       return KeyEventResult.handled;
     } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-      widget.controller.navigateCell(CellNavDirection.down, extend: isShift);
+      widget.controller.selection.navigateCell(
+        CellNavDirection.down,
+        extend: isShift,
+      );
       return KeyEventResult.handled;
     } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-      widget.controller.navigateCell(CellNavDirection.left, extend: isShift);
+      widget.controller.selection.navigateCell(
+        CellNavDirection.left,
+        extend: isShift,
+      );
       return KeyEventResult.handled;
     } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-      widget.controller.navigateCell(CellNavDirection.right, extend: isShift);
+      widget.controller.selection.navigateCell(
+        CellNavDirection.right,
+        extend: isShift,
+      );
       return KeyEventResult.handled;
     } else if (event.logicalKey == LogicalKeyboardKey.escape) {
-      widget.controller.clearCellSelection();
-      widget.controller.clearSelection();
+      widget.controller.selection.clearCellSelection();
+      widget.controller.selection.clearSelection();
       return KeyEventResult.handled;
     } else if (isCtrlOrMeta && event.logicalKey == LogicalKeyboardKey.keyA) {
       widget.controller.addEvent(SelectAllVisibleEvent());
       return KeyEventResult.handled;
     } else if (isCtrlOrMeta && event.logicalKey == LogicalKeyboardKey.keyC) {
       if (widget.controller.state.selection.focusedCells.isNotEmpty) {
-        widget.controller.copyCells();
+        widget.controller.selection.copyCells();
         return KeyEventResult.handled;
       }
     } else if (event.logicalKey == LogicalKeyboardKey.enter) {
@@ -473,7 +545,7 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
         final state = widget.controller.state;
         final colIndex = state.columns.indexWhere((c) => c.id == colId);
         if (colIndex != -1 && state.columns[colIndex].editable) {
-          widget.controller.startEditCell(rowId, colId);
+          widget.controller.editing.startEditCell(rowId, colId);
           return KeyEventResult.handled;
         }
       }
@@ -500,9 +572,7 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
     return DataGridTheme(
       data: _themeData,
       child: StreamBuilder<DataGridState<T>>(
-        stream: widget.controller.state$
-            .debounceTime(const Duration(milliseconds: 10))
-            .distinct(_stateUnchanged),
+        stream: _stateStream,
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -538,6 +608,7 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
                 estimatedHeight: autoRowHeight.estimatedHeight,
               );
             }
+            _invalidateRowHeightsOnWidthChange(delegate, effectiveColumns);
             _rowMetrics = AutoRowMetrics(
               delegate,
               generation: _rowHeightGeneration,
@@ -558,7 +629,7 @@ class _DataGridState<T extends DataGridRow> extends State<DataGrid<T>> {
             child: Focus(
               autofocus: true,
               focusNode: _gridFocusNode,
-              onKeyEvent: (node, event) => _handleKeyEvent(event),
+              onKeyEvent: _handleKeyEvent,
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final paginationHeight =

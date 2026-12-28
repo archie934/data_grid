@@ -44,6 +44,23 @@ abstract interface class RowHeightDelegate {
   /// are re-measured on every layout pass. Returns `true` iff the recorded
   /// height changed by more than a sub-pixel epsilon.
   bool reportMeasured(int index, double measuredHeight);
+
+  /// Marks the row with [rowId] as no longer measured, so its next layout
+  /// measures it again. Called when the row's content may have changed
+  /// height, e.g. after a cell edit is committed.
+  ///
+  /// The row keeps its current height until it is re-measured, so nothing
+  /// moves in the meantime. The cached measurement for [rowId] is dropped
+  /// too, so a [rebuild] before the re-measure doesn't restore the stale
+  /// height as measured. Unknown row ids are ignored.
+  void invalidateRow(double rowId);
+
+  /// [invalidateRow] for every row: each one keeps its current height but is
+  /// measured again the next time it's laid out, and the per-`rowId` cache is
+  /// dropped. The grid calls this when column widths change, since wrapped
+  /// content measured at the old widths no longer applies. Unlike
+  /// [clearMeasurements], nothing resets to the estimate, so nothing jumps.
+  void invalidateAll();
 }
 
 /// Exact, Fenwick-tree-backed [RowHeightDelegate]. O(1) [heightOf], O(log n)
@@ -56,6 +73,7 @@ class IndexedRowHeightDelegate implements RowHeightDelegate {
   final Map<double, double> _measuredByRowId = {};
 
   List<double?> _order = const [];
+  Map<double, int> _indexByRowId = const {};
   List<double> _heights = const [];
   List<bool> _measuredFlags = const [];
   List<double> _fenwick = const [];
@@ -69,6 +87,10 @@ class IndexedRowHeightDelegate implements RowHeightDelegate {
     _estimatedHeight = estimatedHeight;
     _order = List<double?>.of(rowIds);
     final n = _order.length;
+    _indexByRowId = {
+      for (int i = 0; i < n; i++)
+        if (_order[i] != null) _order[i]!: i,
+    };
 
     _heights = List<double>.generate(n, (i) {
       final id = _order[i];
@@ -162,5 +184,20 @@ class IndexedRowHeightDelegate implements RowHeightDelegate {
     final id = _order[index];
     if (id != null) _measuredByRowId[id] = _heights[index];
     return changed;
+  }
+
+  @override
+  void invalidateRow(double rowId) {
+    _measuredByRowId.remove(rowId);
+    final index = _indexByRowId[rowId];
+    if (index != null) _measuredFlags[index] = false;
+  }
+
+  @override
+  void invalidateAll() {
+    _measuredByRowId.clear();
+    // The initial const list is unmodifiable, even for an empty range.
+    if (_measuredFlags.isEmpty) return;
+    _measuredFlags.fillRange(0, _measuredFlags.length, false);
   }
 }

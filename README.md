@@ -24,7 +24,7 @@ A fast, reactive data grid for Flutter. It supports virtualized rendering, sorti
 
 ```yaml
 dependencies:
-  flutter_data_grid: ^0.3.1
+  flutter_data_grid: ^0.4.0
 ```
 
 ```dart
@@ -76,6 +76,8 @@ DataGrid<Person>(controller: controller)
 
 ## Usage
 
+The controller groups its operations by concern: `controller.data`, `controller.columns`, `controller.selection`, `controller.editing`, `controller.sorting`, `controller.filtering`, `controller.paging` and `controller.grouping`. Each of these sub-controllers dispatches events through `controller.addEvent`, so interceptors see every operation. The root controller keeps `state`, `state$`, `cellValueChanges`, `addEvent`, the interceptors and `dispose()`.
+
 ### Columns
 
 ```dart
@@ -103,33 +105,33 @@ DataGridColumn<MyRow>(
 Right-clicking a header opens a menu with sort, group, pin and hide actions. You can do the same from code:
 
 ```dart
-controller.setColumnVisibility(columnId, false);
-controller.setColumnPinned(columnId, true);
-controller.resizeColumn(columnId, 180);
+controller.columns.setColumnVisibility(columnId, false);
+controller.columns.setColumnPinned(columnId, true);
+controller.columns.resizeColumn(columnId, 180);
 ```
 
 ### Data
 
 ```dart
-controller.setRows(rows);
-controller.insertRow(row, position: 0);
-controller.insertRows([row1, row2]);
-controller.updateRow(rowId, newRow);
-controller.updateCell(rowId, columnId, value);
-controller.deleteRows({id1, id2});
+controller.data.setRows(rows);
+controller.data.insertRow(row, position: 0);
+controller.data.insertRows([row1, row2]);
+controller.data.updateRow(rowId, newRow);
+controller.data.updateCell(rowId, columnId, value);
+controller.data.deleteRows({id1, id2});
 
 // You changed a row object yourself, outside the grid: repaint its cells
-controller.refreshCells(rowIds: [rowId]);
+controller.data.refreshCells(rowIds: [rowId]);
 ```
 
 ### Sorting and filtering
 
 ```dart
-controller.sortColumn(1, SortDirection.ascending);
-controller.sortColumn(1, null);                    // Clear the sort
+controller.sorting.sort(1, SortDirection.ascending);
+controller.sorting.sort(1, null);                        // Clear the sort
 
-controller.filterColumn(1, FilterOperator.contains, 'smith');
-controller.clearFilter(columnId: 1);               // Or clearFilter() for all
+controller.filtering.filter(1, FilterOperator.contains, 'smith');
+controller.filtering.clear(columnId: 1);                  // Or clear() for all
 ```
 
 Operators: `equals`, `notEquals`, `contains`, `startsWith`, `endsWith`, `greaterThan`, `lessThan`, `greaterThanOrEqual`, `lessThanOrEqual`, `isEmpty`, `isNotEmpty`. String matching ignores case and extra whitespace.
@@ -139,20 +141,20 @@ Sorting a new column replaces the current sort. Sorting is debounced (300 ms by 
 ### Selection
 
 ```dart
-controller.setSelectionMode(SelectionMode.multiple);   // or SelectionMode.none
-controller.selectRow(rowId, multiSelect: true);
-controller.selectRowsRange(startId, endId);
-controller.clearSelection();
+controller.selection.setSelectionMode(SelectionMode.multiple); // or SelectionMode.none
+controller.selection.selectRow(rowId, multiSelect: true);
+controller.selection.selectRowsRange(startId, endId);
+controller.selection.clearSelection();
 
-controller.selection$.listen((s) => print(s.selectedRowIds));
+controller.selection.state$.listen((s) => print(s.selectedRowIds));
 ```
 
 You can select cells by clicking them. Shift+click and Shift+Arrow extend the selection, Ctrl+click toggles a cell, and a right-click drag selects a rectangle. Ctrl+C copies the selected cells as CSV. From code:
 
 ```dart
-controller.focusCell(rowId, columnId);
-controller.shiftSelectCell(rowId, columnId);
-controller.copyCells();
+controller.selection.focusCell(rowId, columnId);
+controller.selection.shiftSelectCell(rowId, columnId);
+controller.selection.copyCells();
 ```
 
 **Keyboard shortcuts:** arrows move between rows and cells, Shift+Arrow extends the selection, Escape clears it, Ctrl/Cmd+A selects all, and Ctrl/Cmd+C copies.
@@ -162,9 +164,9 @@ controller.copyCells();
 Double-click an editable cell, or start editing from code:
 
 ```dart
-controller.startEditCell(rowId, columnId);
-controller.updateCellEditValue(newValue);
-controller.commitCellEdit();   // or cancelCellEdit()
+controller.editing.startEditCell(rowId, columnId);
+controller.editing.updateCellEditValue(newValue);
+controller.editing.commitCellEdit(); // or cancelCellEdit()
 ```
 
 To control what can be edited and saved, pass these callbacks to the controller:
@@ -185,23 +187,23 @@ DataGridController<MyRow>(
 Group from the header menu, or from code. Each call adds a nested level:
 
 ```dart
-controller.groupByColumn(countryColumnId);
-controller.groupByColumn(cityColumnId);              // Country → City
-controller.groupByColumn(columnId, replace: true);   // Use this column as the only level
-controller.setGroupedColumns([]);                    // Remove all grouping
-controller.ungroupColumn(countryColumnId);
+controller.grouping.groupByColumn(countryColumnId);
+controller.grouping.groupByColumn(cityColumnId);            // Country → City
+controller.grouping.groupByColumn(columnId, replace: true); // Use this column as the only level
+controller.grouping.setGroupedColumns([]);                  // Remove all grouping
+controller.grouping.ungroupColumn(countryColumnId);
 
-controller.expandAllGroups();
-controller.collapseAllGroups();
-controller.toggleGroupExpansion(groupKey);
+controller.grouping.expandAll();
+controller.grouping.collapseAll();
+controller.grouping.toggleExpansion(groupKey);
 ```
 
 ### Pagination
 
 ```dart
-controller.enablePagination(true);
-controller.setPageSize(25);
-controller.nextPage();   // also previousPage, firstPage, lastPage, setPage(n)
+controller.paging.enable(true);
+controller.paging.setPageSize(25);
+controller.paging.nextPage(); // also previousPage, firstPage, lastPage, setPage(n)
 ```
 
 For server-side pagination, supply loaders:
@@ -212,8 +214,8 @@ final controller = DataGridController<MyRow>(
   onLoadPage: (page, pageSize) => api.fetchPage(page, pageSize),
   onGetTotalCount: () => api.count(),
 );
-controller.enablePagination(true);
-controller.setServerSidePagination(true);
+controller.paging.enable(true);
+controller.paging.setServerSide(true);
 ```
 
 ### Custom cells and filters
@@ -253,7 +255,9 @@ class MyFilter extends StatelessWidget {
 
 ### Row and header height
 
-Row height is fixed by default (`rowHeight`, 48 by default). To size rows or the header to fit their content, pass `autoRowHeight` or `autoHeaderHeight`:
+Row height is fixed by default (`rowHeight`, 48 by default). To size rows or the header to fit their content, pass `autoRowHeight` or `autoHeaderHeight`.
+
+> **Auto row height is experimental.** It works, but it's slower to scroll than a fixed height, especially in debug builds, and its API and behavior may change in a minor release. Use a fixed `rowHeight` unless your rows really need to fit their content.
 
 ```dart
 DataGrid<MyRow>(
@@ -263,7 +267,7 @@ DataGrid<MyRow>(
 )
 ```
 
-Auto row height is slower to scroll than a fixed height. Keep `estimatedHeight` close to your real row height. Inside cells, avoid `Expanded`, `Spacer`, and `Align` without `heightFactor: 1.0`, because they make a cell fill the maximum height.
+Keep `estimatedHeight` close to your real row height. Inside cells, avoid `Expanded`, `Spacer`, and `Align` without `heightFactor: 1.0`, because they make a cell fill the maximum height.
 
 ### Theming
 
@@ -287,6 +291,56 @@ DataGrid<MyRow>(
 - **Interceptors**: subclass `DataGridInterceptor` and override `onBeforeEvent`, `onBeforeStateUpdate`, `onAfterStateUpdate` or `onError`. Register one with `controller.addInterceptor(...)`. `LoggingInterceptor` and `ValidationInterceptor` are built in.
 - **Custom events**: subclass `DataGridEvent`, implement `apply(EventContext context)` to return the new state (or `null` to keep the current one), and dispatch it with `controller.addEvent(...)`.
 - **Delegates**: pass a custom `sortDelegate` or `filterDelegate` to the controller to replace the sort or filter algorithm.
+- **Custom state**: add your own slice of state next to the grid's. See below.
+
+### Custom state
+
+Your own state can live in the grid's state, so it goes through the same events, interceptors and rebuild scoping as the built-in slices. It works like Flutter's `ThemeExtension`:
+
+```dart
+// 1. The state: immutable, keyed by its type.
+class HighlightState extends GridStateExtension<HighlightState> {
+  final Set<double> rowIds;
+  const HighlightState(this.rowIds);
+
+  // Optional. Decides when dependents rebuild; the default is `!=`.
+  @override
+  bool changedFrom(HighlightState old) =>
+      rowIds.length != old.rowIds.length || !rowIds.containsAll(old.rowIds);
+}
+
+// 2. An event that changes it.
+class SetHighlightEvent extends DataGridEvent {
+  final Set<double> rowIds;
+  SetHighlightEvent(this.rowIds);
+
+  @override
+  DataGridState<T>? apply<T extends DataGridRow>(EventContext<T> context) =>
+      context.state.withExtension(HighlightState(rowIds));
+}
+
+// 3. Optional: a small controller, the same shape as the built-in ones.
+class HighlightController<T extends DataGridRow> {
+  HighlightController(this._controller);
+  final DataGridController<T> _controller;
+
+  HighlightState? get state => _controller.ext<HighlightState>();
+  Stream<HighlightState?> get state$ => _controller.extension$<HighlightState>();
+  void highlight(Set<double> rowIds) =>
+      _controller.addEvent(SetHighlightEvent(rowIds));
+}
+
+// 4. Seed it, then use it.
+final controller = DataGridController<MyRow>(
+  initialColumns: columns,
+  initialRows: rows,
+  stateExtensions: [const HighlightState({})],
+);
+final highlights = HighlightController(controller);
+highlights.highlight({rowId});
+```
+
+In a widget below the grid, such as a custom cell, `context.dataGridExtension<MyRow, HighlightState>()` reads it. That widget rebuilds only when `HighlightState` changes, not on other state changes.
 
 ## Headless usage
 
@@ -308,13 +362,13 @@ StreamBuilder<DataGridState<Person>>(
 );
 ```
 
-Read the current state from `controller.state`, or listen to `state$`. To get only one part of the state, listen to `selection$`, `sort$`, `filter$` or `group$`. Edits made with `updateCell` and `commitCellEdit` change the row in place and don't emit a new state. They're reported on `cellValueChanges` instead.
+Read the current state from `controller.state`, or listen to `state$`. To get only one part of the state, listen to `controller.selection.state$`, `controller.sorting.state$`, `controller.filtering.state$` or `controller.grouping.state$`. Edits made with `data.updateCell` and `editing.commitCellEdit` change the row in place and don't emit a new state. They're reported on `cellValueChanges` instead.
 
 Sorting and filtering are asynchronous, so don't read `state` straight after calling them. For scripts and tests, set `sortDebounce` to `Duration.zero` and wait for the matching stream:
 
 ```dart
-controller.sortColumn(2, SortDirection.descending);
-await controller.sort$.firstWhere((s) => s.hasSort);
+controller.sorting.sort(2, SortDirection.descending);
+await controller.sorting.state$.firstWhere((s) => s.hasSort);
 ```
 
 ## Performance tips
@@ -332,6 +386,7 @@ await controller.sort$.firstWhere((s) => s.hasSort);
 - When grouping is on, copied cells aren't always in the same order as on screen.
 - Only one column can be sorted at a time.
 - Column widths aren't saved. Store them yourself if you need them to persist.
+- Auto row height (`autoRowHeight`) is experimental: it's slower to scroll than a fixed height, especially in debug builds.
 
 **Planned:** drag-and-drop column reordering, accessibility (screen reader) support, row and cell context menus, CSV/Excel export, column auto-sizing, frozen rows.
 
@@ -342,6 +397,33 @@ await controller.sort$.firstWhere((s) => s.hasSort);
 - **Clicking doesn't select rows.** Check that the selection mode isn't `SelectionMode.none`.
 
 ## Migration guide
+
+### v0.3 → v0.4: sub-controllers
+
+**Breaking.** The controller's operations moved to sub-controllers, and the old methods were removed. Every new method dispatches the same event as the old one, so the behavior is unchanged.
+
+| Old (0.3) | New (0.4) |
+|---|---|
+| `setRows`, `setTotalItems`, `insertRow`, `insertRows`, `deleteRow`, `deleteRows`, `updateRow`, `updateCell`, `refreshCells` | `controller.data.<same name>` |
+| `setColumns`, `setColumnVisibility`, `setColumnPinned`, `resizeColumn`, `reorderColumn` | `controller.columns.<same name>` |
+| `setSelectionMode`, `enableMultiSelect`, `disableSelection`, `selectRow`, `selectRowsRange`, `selectAllRows`, `clearSelection`, `focusCell`, `shiftSelectCell`, `toggleCellInSelection`, `clearCellSelection`, `navigateCell`, `copyCells` | `controller.selection.<same name>` |
+| `startEditCell`, `updateCellEditValue`, `commitCellEdit`, `cancelCellEdit` | `controller.editing.<same name>` |
+| `sortColumn(id, dir)` | `controller.sorting.sort(id, dir)` |
+| `filterColumn(id, op, value)` | `controller.filtering.filter(id, op, value)` |
+| `clearFilter({columnId})` | `controller.filtering.clear({columnId})` |
+| `setPage`, `setPageSize`, `nextPage`, `previousPage`, `firstPage`, `lastPage` | `controller.paging.<same name>` |
+| `enablePagination(bool)` | `controller.paging.enable(bool)` |
+| `setServerSidePagination(bool)` | `controller.paging.setServerSide(bool)` |
+| `groupByColumn`, `ungroupColumn`, `setGroupedColumns` | `controller.grouping.<same name>` |
+| `expandAllGroups()`, `collapseAllGroups()` | `controller.grouping.expandAll()`, `controller.grouping.collapseAll()` |
+| `toggleGroupExpansion(key)` | `controller.grouping.toggleExpansion(key)` |
+| `selection$`, `sort$`, `filter$`, `group$` | `controller.selection.state$`, `controller.sorting.state$`, `controller.filtering.state$`, `controller.grouping.state$` |
+
+Also removed: the `filterDebounce` parameter of `DataGridController` and `DefaultFilterDelegate`, and `DefaultFilterWidget.debounce`. They had no effect since 0.3.0, so delete the arguments.
+
+`DataGridStateScope` is now an `InheritedModel<Object>` instead of `InheritedModel<DataGridAspect>`, so that a custom state type can be an aspect. `context.dataGridState<T>({...})` works as before. Only code that subclasses `DataGridStateScope`, or calls `InheritedModel.inheritFrom<DataGridStateScope<T>>` with a `DataGridAspect` type argument, needs changing.
+
+The state classes (`SelectionState`, `SortState`, `FilterState`, `GroupState`, `EditState`, `PaginationState`) moved to their own files. `grid_state.dart` and `data_grid.dart` still export them, so imports don't change.
 
 ### v0.1.0 → v0.2.0: `groupByColumn` adds a nested level
 

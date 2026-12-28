@@ -549,7 +549,7 @@ void main() {
         ),
       );
       addTearDown(controller.dispose);
-      controller.setSelectionMode(SelectionMode.multiple);
+      controller.selection.setSelectionMode(SelectionMode.multiple);
 
       await tester.pumpWidget(_grid(controller, rowHeight: rowHeight));
       await tester.pumpAndSettle();
@@ -635,7 +635,7 @@ void main() {
           ),
         );
         addTearDown(controller.dispose);
-        controller.setSelectionMode(SelectionMode.multiple);
+        controller.selection.setSelectionMode(SelectionMode.multiple);
 
         await tester.pumpWidget(_grid(controller, rowHeight: rowHeight));
         await tester.pumpAndSettle();

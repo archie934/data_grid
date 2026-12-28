@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter_data_grid/models/data/row.dart';
 import 'package:flutter_data_grid/models/state/grid_state.dart';
 import 'package:flutter_data_grid/models/events/base_event.dart';
 import 'package:flutter_data_grid/models/events/event_context.dart';
 import 'package:flutter_data_grid/models/enums/filter_operator.dart';
+import 'package:flutter_data_grid/utils/view_pipeline.dart';
 
 /// Applies a filter on a column with the given operator and value.
 class FilterEvent extends DataGridEvent {
@@ -48,45 +47,19 @@ class FilterEvent extends DataGridEvent {
       columnFilters: updatedFilters,
     );
 
-    final filteredIds = await context.filterDelegate.applyFilters(
-      rowsById: context.state.rowsById,
+    final pending = recomputeView(
+      context,
       filters: updatedFilters.values.toList(),
-      columns: context.state.columns,
+      unfilteredIds: () => context.state.rowsById.keys.toList(),
+      resetPage: true,
     );
-
-    final sortedIds = context.state.sort.hasSort
-        ? context.dataIndexer.sortIds(
-            context.state.rowsById,
-            filteredIds,
-            context.state.sort.sortColumn!,
-            context.state.columns,
-          )
-        : filteredIds;
-
-    final totalItems = sortedIds.length;
-    var newPagination = context.state.pagination;
-    if (context.state.pagination.enabled) {
-      newPagination = newPagination.copyWith(currentPage: 1);
-    }
-
-    List<double> finalDisplayOrder;
-    if (context.state.pagination.enabled &&
-        !context.state.pagination.serverSide) {
-      final startIndex = newPagination.startIndex(totalItems);
-      final endIndex = newPagination.endIndex(totalItems);
-      finalDisplayOrder = sortedIds.sublist(
-        math.min(startIndex, sortedIds.length),
-        math.min(endIndex, sortedIds.length),
-      );
-    } else {
-      finalDisplayOrder = sortedIds;
-    }
+    final view = pending is ViewResult ? pending : await pending;
 
     return context.state.copyWith(
       filter: updatedFilter,
-      pagination: newPagination,
-      displayOrder: finalDisplayOrder,
-      totalItems: totalItems,
+      pagination: view.pagination,
+      displayOrder: view.displayOrder,
+      totalItems: view.totalItems,
     );
   }
 }
@@ -121,47 +94,19 @@ class ClearFilterEvent extends DataGridEvent {
       columnFilters: updatedFilters,
     );
 
-    final filteredIds = updatedFilters.isEmpty
-        ? context.state.rowsById.keys.toList()
-        : await context.filterDelegate.applyFilters(
-            rowsById: context.state.rowsById,
-            filters: updatedFilters.values.toList(),
-            columns: context.state.columns,
-          );
-
-    final sortedIds = context.state.sort.hasSort
-        ? context.dataIndexer.sortIds(
-            context.state.rowsById,
-            filteredIds,
-            context.state.sort.sortColumn!,
-            context.state.columns,
-          )
-        : filteredIds;
-
-    final totalItems = sortedIds.length;
-    var newPagination = context.state.pagination;
-    if (context.state.pagination.enabled) {
-      newPagination = newPagination.copyWith(currentPage: 1);
-    }
-
-    List<double> finalDisplayOrder;
-    if (context.state.pagination.enabled &&
-        !context.state.pagination.serverSide) {
-      final startIndex = newPagination.startIndex(totalItems);
-      final endIndex = newPagination.endIndex(totalItems);
-      finalDisplayOrder = sortedIds.sublist(
-        math.min(startIndex, sortedIds.length),
-        math.min(endIndex, sortedIds.length),
-      );
-    } else {
-      finalDisplayOrder = sortedIds;
-    }
+    final pending = recomputeView(
+      context,
+      filters: updatedFilters.values.toList(),
+      unfilteredIds: () => context.state.rowsById.keys.toList(),
+      resetPage: true,
+    );
+    final view = pending is ViewResult ? pending : await pending;
 
     return context.state.copyWith(
       filter: updatedFilter,
-      pagination: newPagination,
-      displayOrder: finalDisplayOrder,
-      totalItems: totalItems,
+      pagination: view.pagination,
+      displayOrder: view.displayOrder,
+      totalItems: view.totalItems,
     );
   }
 }

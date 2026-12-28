@@ -10,15 +10,8 @@ import 'package:flutter_data_grid/widgets/filters/filter_text_field.dart';
 /// Reads column and filter state from the nearest [FilterScope] ancestor,
 /// which is provided automatically by the grid for each filterable column.
 class DefaultFilterWidget extends StatelessWidget {
-  /// No longer used: filters are submitted explicitly instead of debounced.
-  @Deprecated('Filtering is now submitted explicitly; this has no effect.')
-  final Duration debounce;
-
-  const DefaultFilterWidget({
-    super.key,
-    @Deprecated('Filtering is now submitted explicitly; this has no effect.')
-    this.debounce = Duration.zero,
-  });
+  /// Creates the default filter widget.
+  const DefaultFilterWidget({super.key});
 
   @override
   Widget build(BuildContext context) {

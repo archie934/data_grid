@@ -391,14 +391,14 @@ void main() {
         controller.addEvent(FocusCellEvent(rowId: 1, columnId: 1));
         await tester.pumpAndSettle();
 
-        controller.startEditCell(1, 1);
+        controller.editing.startEditCell(1, 1);
         await tester.pumpAndSettle();
 
-        controller.updateCellEditValue('Alice Edited');
+        controller.editing.updateCellEditValue('Alice Edited');
         await tester.pumpAndSettle();
 
         // Commit and immediately copy
-        controller.commitCellEdit();
+        controller.editing.commitCellEdit();
         controller.addEvent(CopyCellsEvent());
         await tester.pumpAndSettle();
 

@@ -222,7 +222,7 @@ void main() {
         );
         addTearDown(controller.dispose);
 
-        controller.setSelectionMode(SelectionMode.multiple);
+        controller.selection.setSelectionMode(SelectionMode.multiple);
         await _waitForState(
           controller,
           (s) => s.selection.mode == SelectionMode.multiple,
@@ -248,12 +248,12 @@ void main() {
         for (var i = 0; i < _iterations; i++) {
           final rowId = (i % rowCount).toDouble();
           final sw = Stopwatch()..start();
-          controller.startEditCell(rowId, 0);
+          controller.editing.startEditCell(rowId, 0);
           await _waitForState(
             controller,
             (s) => s.edit.isCellEditing(rowId, 0),
           );
-          controller.cancelCellEdit();
+          controller.editing.cancelCellEdit();
           await _waitForState(controller, (s) => !s.edit.isEditing);
           sw.stop();
           editUsecs.add(sw.elapsedMicroseconds);
@@ -266,7 +266,7 @@ void main() {
           final rowId = (i % rowCount).toDouble();
           final prevRowsById = controller.state.rowsById;
           final sw = Stopwatch()..start();
-          controller.updateRow(
+          controller.data.updateRow(
             rowId,
             _BenchRow(
               id: rowId,

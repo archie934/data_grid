@@ -18,8 +18,6 @@ class DefaultFilterDelegate<T extends DataGridRow> extends FilterDelegate<T> {
 
   DefaultFilterDelegate({
     required this._dataIndexer,
-    @Deprecated('Filters are no longer debounced; this has no effect.')
-    Duration? filterDebounce,
     this._isolateThreshold = 10000,
   });
 
