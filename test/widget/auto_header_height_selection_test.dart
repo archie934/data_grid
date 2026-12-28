@@ -48,7 +48,6 @@ void main() {
             (i) => _Row(id: i.toDouble(), name: 'R$i'),
           ),
           sortDebounce: Duration.zero,
-          filterDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
 
@@ -121,7 +120,6 @@ void main() {
           ],
           initialRows: [_Row(id: 0, name: 'a')],
           sortDebounce: Duration.zero,
-          filterDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
         controller.setSelectionMode(SelectionMode.multiple);
@@ -176,7 +174,6 @@ void main() {
         ],
         initialRows: [_Row(id: 0, name: 'a')],
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
       addTearDown(controller.dispose);
 

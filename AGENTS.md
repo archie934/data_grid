@@ -82,7 +82,7 @@ How auto mode works, and the invariants that keep it cheap:
 
 The **header** auto-sizes separately: `AutoHeaderHeight` ([auto_header_height.dart](lib/models/auto_header_height.dart)) is opt-in and cheap because the header is a single un-virtualized row — `RenderDataGridHeader` lays its cells out loose, takes the max, then lays them out tight at that height. The two-pass cost (`2 × columns` full subtree layouts) is memoized on the constraint width and `TextScaler`, invalidated by the column setters and by any `markNeedsLayout` arriving through a child; `textScaler` is plumbed in from the widget because a render object has no `MediaQuery` and tightly-laid-out header cells are relayout boundaries. The selection column deliberately renders `SizedBox.shrink()` rather than `expand()` — `expand` fills whatever it is given, so in the loose pass it would report `maxHeight` as the header's measured height (`test/widget/auto_header_height_selection_test.dart`).
 
-**Isolate offloading for sort/filter.** `lib/utils/isolate_sort.dart` / `isolate_filter.dart` define top-level functions (required by `compute()`) that run off the UI thread via `DefaultSortDelegate`/`DefaultFilterDelegate` once row count exceeds `sortIsolateThreshold`/`filterIsolateThreshold` (both default `10000`, configurable on `DataGridController`). Below the threshold, sorting/filtering runs synchronously in-place — isolate spawn overhead isn't worth it for small datasets. `sortDebounce`/`filterDebounce` (defaults 300ms/500ms) additionally coalesce rapid changes (e.g. typing in a filter box) before a sort/filter pass runs at all.
+**Isolate offloading for sort/filter.** `lib/utils/isolate_sort.dart` / `isolate_filter.dart` define top-level functions (required by `compute()`) that run off the UI thread via `DefaultSortDelegate`/`DefaultFilterDelegate` once row count exceeds `sortIsolateThreshold`/`filterIsolateThreshold` (both default `10000`, configurable on `DataGridController`). Below the threshold, sorting/filtering runs synchronously in-place — isolate spawn overhead isn't worth it for small datasets. `sortDebounce` (default 300ms) coalesces rapid sort changes. Filtering is *not* debounced: the default filter UI submits explicitly, and a delegate-level debounce used to orphan superseded `applyFilters` futures (a sort running mid-debounce silently dropped the pending filter).
 
 ## State management pattern — follow this for new features
 
@@ -123,7 +123,7 @@ cd example && flutter pub get && flutter run                 # run the example a
 
 ## Testing conventions
 
-- Set `sortDebounce`/`filterDebounce: Duration.zero` on the controller/grid in tests to avoid timing-related flakiness.
+- Set `sortDebounce: Duration.zero` on the controller in tests to avoid timing-related flakiness. Filters aren't debounced (`filterDebounce` is deprecated and ignored); the default filter field applies on submit (search button/Enter) and clears when emptied.
 - When asserting on state driven by async streams, wrap in `tester.runAsync` with a short delay.
 
 ## Example app & release/CI

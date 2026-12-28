@@ -61,7 +61,6 @@ void main() {
         initialColumns: columns,
         initialRows: rows,
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
     });
 

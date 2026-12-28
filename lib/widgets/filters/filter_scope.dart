@@ -29,7 +29,13 @@ import 'package:flutter_data_grid/models/enums/filter_operator.dart';
 ///   Widget build(BuildContext context) {
 ///     final scope = FilterScope.of(context);
 ///     return TextField(
-///       onChanged: (v) => scope.onChange(FilterOperator.contains, v),
+///       // Apply on Enter; clear as soon as the field is emptied.
+///       onSubmitted: (v) => v.isEmpty
+///           ? scope.onClear()
+///           : scope.onChange(FilterOperator.contains, v),
+///       onChanged: (v) {
+///         if (v.isEmpty && scope.currentFilter != null) scope.onClear();
+///       },
 ///     );
 ///   }
 /// }

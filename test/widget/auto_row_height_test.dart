@@ -41,7 +41,6 @@ DataGridController<_Row> _makeController({
     initialColumns: columns,
     initialRows: rows,
     sortDebounce: Duration.zero,
-    filterDebounce: Duration.zero,
   );
 }
 
@@ -321,7 +320,6 @@ void main() {
             ],
             initialRows: rows,
             sortDebounce: Duration.zero,
-            filterDebounce: Duration.zero,
           );
           addTearDown(controller.dispose);
           controller.enablePagination(true);

@@ -13,7 +13,6 @@ class ApiTestRow extends DataGridRow {
 DataGridController<ApiTestRow> _createController() {
   final controller = DataGridController<ApiTestRow>(
     sortDebounce: Duration.zero,
-    filterDebounce: Duration.zero,
     initialColumns: [
       DataGridColumn<ApiTestRow>(
         id: 1,

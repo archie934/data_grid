@@ -67,7 +67,6 @@ void main() {
           (i) => _Product(id: i.toDouble(), quantity: 2, price: 10.0),
         ),
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
 
   Widget grid(DataGridController<_Product> c) => MaterialApp(

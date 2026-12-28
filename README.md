@@ -24,7 +24,7 @@ A fast, reactive data grid for Flutter. It supports virtualized rendering, sorti
 
 ```yaml
 dependencies:
-  flutter_data_grid: ^0.2.0
+  flutter_data_grid: ^0.3.0
 ```
 
 ```dart
@@ -134,7 +134,7 @@ controller.clearFilter(columnId: 1);               // Or clearFilter() for all
 
 Operators: `equals`, `notEquals`, `contains`, `startsWith`, `endsWith`, `greaterThan`, `lessThan`, `greaterThanOrEqual`, `lessThanOrEqual`, `isEmpty`, `isNotEmpty`. String matching ignores case and extra whitespace.
 
-Sorting a new column replaces the current sort. Sort and filter are debounced (300 ms and 500 ms by default). Above 10,000 rows they run on a background isolate. You can change both through the controller's `sortDebounce`, `filterDebounce`, `sortIsolateThreshold` and `filterIsolateThreshold`.
+Sorting a new column replaces the current sort. Sorting is debounced (300 ms by default, `sortDebounce`). Filters aren't debounced: in the built-in filter row, a filter is applied when you press the search button or Enter, and cleared as soon as the field is emptied. Above 10,000 rows, sorting and filtering run on a background isolate (`sortIsolateThreshold`, `filterIsolateThreshold`).
 
 ### Selection
 
@@ -310,7 +310,7 @@ StreamBuilder<DataGridState<Person>>(
 
 Read the current state from `controller.state`, or listen to `state$`. To get only one part of the state, listen to `selection$`, `sort$`, `filter$` or `group$`. Edits made with `updateCell` and `commitCellEdit` change the row in place and don't emit a new state. They're reported on `cellValueChanges` instead.
 
-Sorting and filtering are asynchronous, so don't read `state` straight after calling them. For scripts and tests, set the debounces to `Duration.zero` and wait for the matching stream:
+Sorting and filtering are asynchronous, so don't read `state` straight after calling them. For scripts and tests, set `sortDebounce` to `Duration.zero` and wait for the matching stream:
 
 ```dart
 controller.sortColumn(2, SortDirection.descending);
@@ -337,7 +337,7 @@ await controller.sort$.firstWhere((s) => s.hasSort);
 
 ## Troubleshooting
 
-- **Sort or filter doesn't apply in tests.** Set `sortDebounce` and `filterDebounce` to `Duration.zero`. Before asserting, let the async work finish with `await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)))`.
+- **Sort or filter doesn't apply in tests.** Set `sortDebounce` to `Duration.zero`. Before asserting, let the async work finish with `await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)))`.
 - **"No Material widget found" or "No MaterialLocalizations found".** Your `MaterialApp` comes from `package:flutter/material.dart`. Import it from `material_ui` instead.
 - **Clicking doesn't select rows.** Check that the selection mode isn't `SelectionMode.none`.
 

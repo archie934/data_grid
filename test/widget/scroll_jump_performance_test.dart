@@ -84,7 +84,6 @@ void main() {
       (i) => _Row(id: i.toDouble(), label: 'R$i'),
     ),
     sortDebounce: Duration.zero,
-    filterDebounce: Duration.zero,
   );
 
   Widget grid(DataGridController<_Row> c) => MaterialApp(

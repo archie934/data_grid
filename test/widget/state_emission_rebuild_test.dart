@@ -47,7 +47,6 @@ void main() {
         (i) => _Row(id: i.toDouble(), name: 'R$i'),
       ),
       sortDebounce: Duration.zero,
-      filterDebounce: Duration.zero,
     );
     return (controller: controller, counts: counts);
   }

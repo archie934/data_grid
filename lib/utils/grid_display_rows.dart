@@ -111,7 +111,7 @@ List<DataGridColumn<T>> _resolveGroupColumns<T extends DataGridRow>(
   final byId = {for (final c in columns) c.id: c};
   return [
     for (final id in group.groupedColumnIds)
-      if (byId[id] case final column?) column,
+      ?byId[id],
   ];
 }
 

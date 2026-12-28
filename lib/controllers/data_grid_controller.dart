@@ -80,7 +80,8 @@ class DataGridController<T extends DataGridRow> {
     double rowHeight = 48.0,
     Duration sortDebounce = const Duration(milliseconds: 300),
     int sortIsolateThreshold = 10000,
-    Duration filterDebounce = const Duration(milliseconds: 500),
+    @Deprecated('Filters are no longer debounced; this has no effect.')
+    Duration? filterDebounce,
     int filterIsolateThreshold = 10000,
     SortDelegate<T>? sortDelegate,
     FilterDelegate<T>? filterDelegate,
@@ -98,7 +99,6 @@ class DataGridController<T extends DataGridRow> {
         filterDelegate ??
         DefaultFilterDelegate<T>(
           dataIndexer: _dataIndexer,
-          filterDebounce: filterDebounce,
           isolateThreshold: filterIsolateThreshold,
         );
     _sortDelegate =

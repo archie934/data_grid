@@ -317,7 +317,6 @@ void main() {
           initialColumns: _buildNestedColumns(),
           initialRows: _buildNestedRows(),
           sortDebounce: Duration.zero,
-          filterDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
 
@@ -366,7 +365,6 @@ void main() {
         initialColumns: _buildNestedColumns(),
         initialRows: _buildNestedRows(),
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
       addTearDown(controller.dispose);
 
@@ -396,7 +394,6 @@ void main() {
         initialColumns: _buildColumns(),
         initialRows: _buildRows(),
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
     });
 
@@ -518,7 +515,6 @@ void main() {
         initialColumns: _buildColumns(),
         initialRows: _buildRows(),
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
       addTearDown(controller.dispose);
 
@@ -546,7 +542,6 @@ void main() {
           initialColumns: _buildColumns(),
           initialRows: _buildRows(),
           sortDebounce: Duration.zero,
-          filterDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
 
@@ -574,7 +569,6 @@ void main() {
           initialColumns: _buildColumns(),
           initialRows: _buildRows(),
           sortDebounce: Duration.zero,
-          filterDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
 
@@ -614,7 +608,6 @@ void main() {
           initialColumns: _buildColumns(),
           initialRows: _buildRows(),
           sortDebounce: Duration.zero,
-          filterDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
 
@@ -645,7 +638,6 @@ void main() {
         initialColumns: _buildColumns(),
         initialRows: _buildRows(),
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
       addTearDown(controller.dispose);
 
@@ -683,7 +675,6 @@ void main() {
         initialColumns: _buildColumns(),
         initialRows: _buildRows(),
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
       addTearDown(controller.dispose);
 
@@ -745,7 +736,6 @@ void main() {
         initialColumns: restrictedColumns,
         initialRows: _buildRows(),
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
       addTearDown(controller.dispose);
 
@@ -779,7 +769,6 @@ void main() {
           initialColumns: _buildColumns(),
           initialRows: _buildRows(),
           sortDebounce: Duration.zero,
-          filterDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
         controller.setSelectionMode(SelectionMode.multiple);
@@ -840,7 +829,6 @@ void main() {
         initialColumns: _buildColumns(),
         initialRows: _buildRows(),
         sortDebounce: Duration.zero,
-        filterDebounce: Duration.zero,
       );
     });
 
@@ -951,7 +939,6 @@ void main() {
           initialColumns: _buildColumns(),
           initialRows: _buildRows(),
           sortDebounce: Duration.zero,
-          filterDebounce: Duration.zero,
         );
         addTearDown(controller.dispose);
 

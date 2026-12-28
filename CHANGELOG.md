@@ -1,3 +1,9 @@
+## 0.3.0 - 2026-12-28
+
+* **Behavior change**: the default filter field no longer filters while you type. Press the search button or Enter to apply; emptying the field clears the filter immediately, and the clear button appears once a filter is applied. `DefaultFilterWidget.debounce` is deprecated and has no effect.
+* Filters are no longer debounced in `DefaultFilterDelegate`. `DataGridController.filterDebounce` and `DefaultFilterDelegate.filterDebounce` are deprecated and ignored.
+* **Fixed**: a filter could be silently lost. The filter delegate's debounce cancelled earlier calls without completing their futures, so a sort (which also runs the filter delegate) started while a filter was pending dropped that filter.
+
 ## 0.2.0 - 2026-11-22
 
 * Added `AutoRowHeight` and `DataGrid.autoRowHeight` — rows measure their content and size themselves between `minHeight`/`maxHeight`, with offsets indexed by a swappable `RowHeightDelegate` (default `IndexedRowHeightDelegate`, Fenwick-tree-backed). Rows near the viewport are measured ahead in the background while scrolling is idle (`measureAheadExtent`).

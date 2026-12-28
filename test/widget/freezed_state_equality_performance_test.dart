@@ -217,7 +217,6 @@ void main() {
           initialColumns: _generateColumns(_columnCount),
           initialRows: _generateRows(rowCount),
           sortDebounce: Duration.zero,
-          filterDebounce: Duration.zero,
           sortIsolateThreshold: rowCount + 1, // force the synchronous path
           filterIsolateThreshold: rowCount + 1, // force the synchronous path
         );
@@ -337,7 +336,6 @@ void main() {
               initialColumns: _generateColumns(_columnCount),
               initialRows: _generateRows(rowCount),
               sortDebounce: Duration.zero,
-              filterDebounce: Duration.zero,
               sortIsolateThreshold: 1, // force the isolate path
               filterIsolateThreshold: 1, // force the isolate path
             );

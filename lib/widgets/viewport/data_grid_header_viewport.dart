@@ -345,10 +345,36 @@ class RenderDataGridHeader<T extends DataGridRow> extends RenderBox
     return resolved;
   }
 
+  /// Where [column]'s cell is painted, relative to this render box. Pinned
+  /// columns are fixed; unpinned ones shift with the horizontal scroll.
+  ///
+  /// Children are positioned at paint time (the scroll offset changes without
+  /// a relayout), so `parentData.offset` is never set. Paint, hit testing and
+  /// [applyPaintTransform] must all go through this one function, or
+  /// `localToGlobal` disagrees with where a cell is drawn, which puts tooltips,
+  /// text selection toolbars and menus in the wrong place.
+  Offset _childPaintOffset(DataGridColumn<T> column) {
+    if (column.pinned) return Offset(_pinnedPositions[column.id] ?? 0, 0);
+    final xPos = _unpinnedPositions[column.id] ?? 0;
+    return Offset(_pinnedWidth + xPos - _horizontalOffset, 0);
+  }
+
+  /// Whether an unpinned cell at [paintX] is at least partly visible to the
+  /// right of the pinned area.
+  bool _isUnpinnedVisible(double paintX, double width) =>
+      paintX + width > _pinnedWidth && paintX < size.width;
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final parentData = child.parentData! as HeaderChildData;
+    final column = columnById[parentData.columnId];
+    if (column == null) return;
+    final offset = _childPaintOffset(column);
+    transform.translateByDouble(offset.dx, offset.dy, 0, 1);
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
-    final horizontalOffset = _horizontalOffset;
-
     context.pushClipRect(needsCompositing, offset, Offset.zero & size, (
       context,
       offset,
@@ -359,11 +385,9 @@ class RenderDataGridHeader<T extends DataGridRow> extends RenderBox
         final column = columnById[parentData.columnId];
 
         if (column != null && column.visible && !column.pinned) {
-          final xPos = _unpinnedPositions[column.id]!;
-          final paintX = _pinnedWidth + xPos - horizontalOffset;
-
-          if (paintX + column.width > _pinnedWidth && paintX < size.width) {
-            context.paintChild(child, offset + Offset(paintX, 0));
+          final childOffset = _childPaintOffset(column);
+          if (_isUnpinnedVisible(childOffset.dx, column.width)) {
+            context.paintChild(child, offset + childOffset);
           }
         }
 
@@ -385,8 +409,7 @@ class RenderDataGridHeader<T extends DataGridRow> extends RenderBox
         final column = columnById[parentData.columnId];
 
         if (column != null && column.visible && column.pinned) {
-          final xPos = _pinnedPositions[column.id]!;
-          context.paintChild(child, offset + Offset(xPos, 0));
+          context.paintChild(child, offset + _childPaintOffset(column));
         }
 
         child = parentData.nextSibling;
@@ -396,16 +419,13 @@ class RenderDataGridHeader<T extends DataGridRow> extends RenderBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    final horizontalOffset = _horizontalOffset;
-
     RenderBox? child = lastChild;
     while (child != null) {
       final parentData = child.parentData! as HeaderChildData;
       final column = columnById[parentData.columnId];
 
       if (column != null && column.visible && column.pinned) {
-        final xPos = _pinnedPositions[column.id]!;
-        final childOffset = Offset(xPos, 0);
+        final childOffset = _childPaintOffset(column);
         final isHit = result.addWithPaintOffset(
           offset: childOffset,
           position: position,
@@ -424,11 +444,8 @@ class RenderDataGridHeader<T extends DataGridRow> extends RenderBox
       final column = columnById[parentData.columnId];
 
       if (column != null && column.visible && !column.pinned) {
-        final xPos = _unpinnedPositions[column.id]!;
-        final paintX = _pinnedWidth + xPos - horizontalOffset;
-
-        if (paintX + column.width > _pinnedWidth && paintX < size.width) {
-          final childOffset = Offset(paintX, 0);
+        final childOffset = _childPaintOffset(column);
+        if (_isUnpinnedVisible(childOffset.dx, column.width)) {
           final isHit = result.addWithPaintOffset(
             offset: childOffset,
             position: position,
